@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マーコム講座 第12回 AIと広告の仕事</title>
+<meta name="claude:search" content="大学の授業「マーケティング・コミュニケーション」第12回の学習ページ。動画を見て、コーナーごとに3択のクイズに答え、間違えたら答えの場面に戻って見直す。最後に確認コードが出る。">
+<style>
+:root{color-scheme:light;--pri:#00508F;--or:#C56A00;--ink:#1B2838;--sub:#5A6473;--line:#D7DEE6;--bg:#F4F6F9;--ok:#1A7742;--ng:#B8372E;--cb:#E6F0F8;--co:#FBF1E4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+header{background:var(--pri);color:#fff}
+header .in{max-width:960px;margin:0 auto;padding:12px 16px}
+header h1{margin:0;font-size:20px;line-height:1.3}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:960px;margin:0 auto;padding:14px 12px 60px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px;padding:0;list-style:none;font-size:12.5px}
+.steps li{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--sub)}
+.steps li button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.steps li button:focus-visible{outline:3px solid #F2C230}
+.steps li.done{background:var(--cb);border-color:var(--pri);color:var(--pri)}
+.steps li.now{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+.sid{font:inherit;font-size:18px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:min(320px,100%)}
+.code{font:700 26px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.06em;background:var(--cb);border:2px solid var(--pri);border-radius:12px;padding:10px 14px;display:inline-block;margin:6px 0}
+.mini{font-size:13px;color:var(--sub)}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px #1b283814;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:19px;line-height:1.35}
+.card h2 small{display:block;font-size:13px;color:var(--sub);font-weight:500}
+.vwrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.tag{display:inline-block;background:var(--or);color:#fff;border-radius:8px;padding:1px 10px;font-size:13px;font-weight:700;margin-bottom:6px}
+.note{font-size:13.5px;color:var(--sub);margin:8px 0 0}
+.missing{padding:40px 16px;text-align:center;color:#fff;background:#25364a}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border:0;border-radius:12px;padding:8px 20px;font:inherit;font-weight:700;cursor:pointer;background:var(--pri);color:#fff}
+.btn.or{background:var(--or)}
+.btn.ghost{background:#fff;color:var(--pri);border:2px solid var(--pri)}
+.btn:disabled{background:#B7C2CE;cursor:not-allowed}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid #F2C230;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.q{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.q.ok{border-color:var(--ok);background:#F0F8F3}
+.q.ng{border-color:var(--ng);background:#FCF1F0}
+.q .qt{font-weight:700;margin:0 0 8px}
+.q .qn{display:inline-block;font-size:12px;color:var(--sub);margin-right:6px;font-weight:500}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font:inherit;cursor:pointer;min-height:48px}
+.opt b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--cb);color:var(--pri)}
+.opt.sel{border-color:var(--pri);background:var(--cb)}
+.opt.sel b{background:var(--pri);color:#fff}
+.opt:disabled{cursor:default;color:inherit}
+.res{margin:10px 0 0;font-weight:700}
+.res.ok{color:var(--ok)}.res.ng{color:var(--ng)}
+.res span{display:block;font-weight:500;color:var(--ink);font-size:14.5px}
+.done-big{font-size:22px;font-weight:700;color:var(--ok)}
+.src{font-size:12.5px;color:var(--sub)}
+.reset{background:none;border:0;color:var(--sub);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;min-height:40px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>マーコム講座　第12回　AIと広告の仕事</h1><p>動画を見る → クイズに答える → 正解したら次へ。間違えたら、答えが出てくる場面に戻ります。</p></div></header>
+<main>
+<ol class="steps" id="steps"></ol>
+<div id="app"></div>
+<p style="text-align:right"><button class="reset" id="reset">はじめからやり直す</button></p>
+<p class="src">このページは、GitHub社のサービス（GitHub Pages）を使って公開しています。</p>
+</main>
+<script>
+const DATA={
+ "corners": [
+  {
+   "ep": 1,
+   "co": 1,
+   "file": "s12ai_e1c1.mp4",
+   "title": "AIの成績表"
+  },
+  {
+   "ep": 1,
+   "co": 2,
+   "file": "s12ai_e1c2.mp4",
+   "title": "作って届ける仕事は、だれのもの？"
+  },
+  {
+   "ep": 2,
+   "co": 1,
+   "file": "s12ai_e2c1.mp4",
+   "title": "AIに頼んだら、どこかで見た広告ばかり"
+  },
+  {
+   "ep": 2,
+   "co": 2,
+   "file": "s12ai_e2c2.mp4",
+   "title": "予測AIの採点を、実況します"
+  },
+  {
+   "ep": 3,
+   "co": 1,
+   "file": "s12ai_e3c1.mp4",
+   "title": "AIで作った広告、受けた？ 受けなかった？"
+  },
+  {
+   "ep": 3,
+   "co": 2,
+   "file": "s12ai_e3c2.mp4",
+   "title": "AIで作った広告、お客さんはどう見る？"
+  }
+ ],
+ "quiz": {
+  "1": [
+   {
+    "id": "Q1-a",
+    "reserve": false,
+    "scene": "Q1-3",
+    "text": "ある店が、AIに「3つの広告の案のうち、どれがいちばんクリックされそうか」を予測させました。教科書の計画の2つの問いでは、どちらに関わる作業ですか。",
+    "opts": [
+     "どうやって達成するのか",
+     "何を達成したいのか",
+     "2つの問いのどちらでもない"
+    ],
+    "ans": 0,
+    "note": "クリックの予測は「どうやって」の中の作業。何を達成したいのか＝目標は、会社の側で責任を持つ人が決める"
+   },
+   {
+    "id": "Q1-b",
+    "reserve": false,
+    "scene": "Q1-1",
+    "text": "2024年から2026年の東大入試の検証で、AIの成績はどう変わりましたか。",
+    "opts": [
+     "2025年に、すでに合格者の最高点を超えていた",
+     "数学だけでなく、全科目で人の最高点を超えた",
+     "2年で、全部不合格から、最高点超えまで伸びた"
+    ],
+    "ans": 2,
+    "note": "ただし世界史は60点中15点。企業による検証"
+   },
+   {
+    "id": "Q1-c",
+    "reserve": true,
+    "scene": "Q1-3",
+    "text": "ある和菓子屋さんが「来年の贈り物の売上を、今年より2割増やす」と決めました。これは、教科書の計画の2つの問いの、どちらにあたりますか。",
+    "opts": [
+     "どうやって達成するのか",
+     "何を達成したいのか",
+     "2つの問いのどちらでもない"
+    ],
+    "ans": 1,
+    "note": "目標を決めることは「何を達成したいのか」"
+   },
+   {
+    "id": "Q1-d",
+    "reserve": true,
+    "scene": "Q1-1",
+    "text": "2026年の東大入試で、AIが合格者の最高点を上回った結果について、動画が付け加えた注意はどれですか。",
+    "opts": [
+     "1社のAIだけが、合格者の最高点を上回った",
+     "大学ではなく、企業が自分で調べた結果だ",
+     "数学では、まだ人の最高点に届いていない"
+    ],
+    "ans": 1,
+    "note": "グーグルのAIも最高点を上回った。数学は満点"
+   }
+  ],
+  "2": [
+   {
+    "id": "Q2-a",
+    "reserve": false,
+    "scene": "Q2-4",
+    "text": "教科書の第5章のクライアント・ブリーフについて、正しいものはどれですか。",
+    "opts": [
+     "広告会社の担当者が書き、ブランドの担当者が確認して直す",
+     "ブランドの担当者が書き、広告会社の担当者が計画の出発点にする",
+     "キャンペーンが終わったあとに、両者で結果をまとめて書く"
+    ],
+    "ans": 1,
+    "note": "キャンペーンの計画は、ブランドの側から始まる"
+   },
+   {
+    "id": "Q2-b",
+    "reserve": false,
+    "scene": "Q2-3",
+    "text": "AIが、お客さんの代わりに買い物をする時代に向けて、動画が例に挙げた準備はどれですか。",
+    "opts": [
+     "AIが読みやすいよう、商品の説明を短い文にそろえる",
+     "人より先に、AIに向けた広告を増やしておく",
+     "原材料や値段など、商品の正しい情報をそろえる"
+    ],
+    "ans": 2,
+    "note": "正しい情報がない店は、AIの候補に出てきにくくなるかもしれない"
+   },
+   {
+    "id": "Q2-c",
+    "reserve": true,
+    "scene": "Q2-4",
+    "text": "教科書の第5章で、クライアント・ブリーフに書かれるとされているものはどれですか。",
+    "opts": [
+     "目標、ターゲット、予算などの方針",
+     "ブランドが選んだ、広告の文の案と絵コンテ",
+     "ブランドが決めた、広告を出す時間帯とアプリ"
+    ],
+    "ans": 0,
+    "note": "ほかに、ブランドのポジショニングや締め切りも書く"
+   },
+   {
+    "id": "Q2-d",
+    "reserve": true,
+    "scene": "Q2-3",
+    "text": "AIが買い物を代わりにする時代になると、会社にとって何が大事になる、と動画は述べましたか。",
+    "opts": [
+     "人だけでなく、AIの比べる候補に入れるかどうか",
+     "AIに好かれる言い回しで、広告の文を書き直すこと",
+     "AIが比べる画面で、いちばん安い値段を付けること"
+    ],
+    "ans": 0,
+    "note": "博報堂は、AIにも正しく理解され、選ばれる必要があるとしている"
+   }
+  ],
+  "3": [
+   {
+    "id": "Q3-a",
+    "reserve": false,
+    "scene": "Q3-1",
+    "text": "2024年に発表された、短い物語を書く実験で分かったことはどれですか。",
+    "opts": [
+     "作品の評価は平均して上がり、作品どうしの違いも広がった",
+     "AIを使った人の作品は、評価が下がり、おたがいに似てきた",
+     "作品の評価は平均して上がったが、作品どうしは似てきた"
+    ],
+    "ans": 2,
+    "note": ""
+   },
+   {
+    "id": "Q3-b",
+    "reserve": false,
+    "scene": "Q3-2",
+    "text": "教科書の第5章で、クリエイティブ・ブリーフについて正しいものはどれですか。",
+    "opts": [
+     "ブランドの担当者がひとりで書いて、広告会社に渡す",
+     "主に広告会社の戦略担当が、ブランドの意見を入れて書く",
+     "作る人たちが、できあがった広告を見てから書く"
+    ],
+    "ans": 1,
+    "note": "ブランドが書いて渡すのは、クライアント・ブリーフ"
+   },
+   {
+    "id": "Q3-c",
+    "reserve": true,
+    "scene": "Q3-1",
+    "text": "短い物語の実験の結果から、動画が「広告でも起きそうだ」と述べたことはどれですか。",
+    "opts": [
+     "AIに頼むと、店ごとの違いがかえって出やすい",
+     "何も渡さずに頼むと、だれが頼んでも似た案が出やすい",
+     "AIのアイデアを使うと、案の質が下がりやすい"
+    ],
+    "ans": 1,
+    "note": "動画では、作成者の見方として述べた"
+   },
+   {
+    "id": "Q3-d",
+    "reserve": true,
+    "scene": "Q3-2",
+    "text": "教科書の第5章で、キー・プロミス（いちばんの約束）に求められていることはどれですか。",
+    "opts": [
+     "相手にとって意味があり、信じられる",
+     "ほかの店より、値段が安いと示している",
+     "見た人が、すぐ覚えられるほど短い"
+    ],
+    "ans": 0,
+    "note": ""
+   }
+  ],
+  "4": [
+   {
+    "id": "Q4-a",
+    "reserve": false,
+    "scene": "Q4-3",
+    "text": "眼鏡屋の目標は「6か月で、駅の近くに住む人のうち、店を知っている人を2割増やす」です。予測AIに案を選ばせるとき、物差しとして動画の考え方に合うのはどれですか。",
+    "opts": [
+     "クリック率",
+     "来店した人の数",
+     "知ってもらえる度合い"
+    ],
+    "ans": 2,
+    "note": "第12章：いちばん大きな間違いは、目標に合わない指標を選ぶこと"
+   },
+   {
+    "id": "Q4-b",
+    "reserve": false,
+    "scene": "Q4-2",
+    "text": "予測AIがつける1位について、動画の内容に合うのはどれですか。",
+    "opts": [
+     "何を物差しにするかで、いちばん良い案が変わりうる",
+     "予測AIが、店の目標を読んで、自分で入れ替える",
+     "データを増やせば、どの物差しでも同じ1位になる"
+    ],
+    "ans": 0,
+    "note": ""
+   },
+   {
+    "id": "Q4-c",
+    "reserve": true,
+    "scene": "Q4-3",
+    "text": "眼鏡屋の店長が、目標を「駅の近くの人に、もっと店を知ってもらう」と書きました。スマート（SMART）の考え方で、足りないものはどれですか。",
+    "opts": [
+     "だれに知ってもらうか（ターゲット）",
+     "どれだけ増やすかの数字と、期限",
+     "店らしさを伝える、語り口（トーン）"
+    ],
+    "ans": 1,
+    "note": ""
+   },
+   {
+    "id": "Q4-d",
+    "reserve": true,
+    "scene": "Q4-2",
+    "text": "電通のグループが使う、広告の反応を予測する仕組みについて、動画の内容に合うのはどれですか。",
+    "opts": [
+     "目的ごとの物差しについて、予測が当たるように改良を続けている",
+     "クリック率は当たらないので、使わなくなった",
+     "物差しを増やすほど、どの目標にも通じる1位が決まる"
+    ],
+    "ans": 0,
+    "note": ""
+   }
+  ],
+  "5": [
+   {
+    "id": "Q5-a",
+    "reserve": false,
+    "scene": "Q5-1",
+    "text": "ハインツの「A.I. Ketchup」（2022年）で、AIが果たした役割として、動画の内容に合うのはどれですか。",
+    "opts": [
+     "広告を作る費用と時間を、大きく減らした",
+     "AIの絵が、ブランドの強さの証拠になった",
+     "お客さん一人ひとりに、違う広告を作った"
+    ],
+    "ans": 1,
+    "note": ""
+   },
+   {
+    "id": "Q5-b",
+    "reserve": false,
+    "scene": "Q5-3",
+    "text": "教科書の第6章で、ビッグ・アイデアの4つの特徴の1つ「ひとつにまとめる」の意味として、正しいものはどれですか。",
+    "opts": [
+     "伝えたいことを、1つの文にしぼる",
+     "1本の広告で、すべてを伝えきる",
+     "媒体が違っても、同じ考えを通す"
+    ],
+    "ans": 2,
+    "note": ""
+   },
+   {
+    "id": "Q5-c",
+    "reserve": true,
+    "scene": "Q5-1",
+    "text": "キャドバリー（インド、2021年）の広告で、AIを使った目的として、動画の内容に合うのはどれですか。",
+    "opts": [
+     "近所の小さな店を、一店ずつ応援するため",
+     "俳優を使わずに、広告の費用を下げるため",
+     "店ごとに、違う値引きを知らせるため"
+    ],
+    "ans": 0,
+    "note": "俳優の顔と声をAIで作り直し、店の名前を言わせた"
+   },
+   {
+    "id": "Q5-d",
+    "reserve": true,
+    "scene": "Q5-3",
+    "text": "海外の研究者の実験で、AIが書いたと思われると、よい口コミや、また選びたい気持ちが下がりやすかったのは、どんなメッセージですか。",
+    "opts": [
+     "値段や成分など、事実を伝えるメッセージ",
+     "あいさつなど、決まった言い回しのメッセージ",
+     "うれしさや感動など、気持ちに訴えるメッセージ"
+    ],
+    "ans": 2,
+    "note": "事実を伝えるメッセージでは、下がり方が小さかった"
+   }
+  ],
+  "6": [
+   {
+    "id": "Q6-a",
+    "reserve": false,
+    "scene": "Q6-1",
+    "text": "AIの画像広告について調べた、日本の調査（2025年12月）から言えることはどれですか。",
+    "opts": [
+     "実写でも、広告によっては、多くの人がAIだと思う",
+     "AIだと思われても、買いたい気持ちは変わらない",
+     "AIで作った広告は、ほとんどの人が見分けられる"
+    ],
+    "ans": 0,
+    "note": ""
+   },
+   {
+    "id": "Q6-b",
+    "reserve": false,
+    "scene": "Q6-2",
+    "text": "生成AIの広告が、どんな条件なら受け入れやすくなるかを聞いた、日本の調査（2026年2月）で、いちばん多かった条件はどれですか。",
+    "opts": [
+     "AIの画像が、人と見分けがつかないほど自然なこと",
+     "AIを使ったことが、広告に書かれていること",
+     "実在の人物を、AIで作って登場させること"
+    ],
+    "ans": 1,
+    "note": "抵抗感が高かったのは、実在の人物や、声・会話をAIで作ること"
+   },
+   {
+    "id": "Q6-c",
+    "reserve": true,
+    "scene": "Q6-1",
+    "text": "人が撮った写真の広告を、AIだと思うかを調べた、日本の調査（2025年12月）で分かったことはどれですか。",
+    "opts": [
+     "AIだと思った人のほうが、買いたい気持ちが高い傾向だった",
+     "AIだと思った人と、思わなかった人で、差はなかった",
+     "AIだと思った人のほうが、買いたい気持ちが低い傾向だった"
+    ],
+    "ans": 2,
+    "note": ""
+   },
+   {
+    "id": "Q6-d",
+    "reserve": true,
+    "scene": "Q6-2",
+    "text": "AIが関わったと知らせる、海外の実験について、動画の内容に合うものはどれですか。",
+    "opts": [
+     "広告文や呼びかけ文は評価が下がらず、寄付の広告は信用が下がった",
+     "広告文や呼びかけ文は評価が下がり、寄付の広告は信用が下がらなかった",
+     "広告文や呼びかけ文も、寄付の広告も、評価は変わらなかった"
+    ],
+    "ans": 0,
+    "note": ""
+   }
+  ]
+ },
+ "scenes": {
+  "Q1-1": {
+   "corner": 0,
+   "start": 98.04587500000001,
+   "end": 216.0980208333332
+  },
+  "Q1-2": {
+   "corner": 0,
+   "start": 215.39802083333322,
+   "end": 277.65000000000003
+  },
+  "Q1-3": {
+   "corner": 0,
+   "start": 276.95000000000005,
+   "end": 402.20810416666643
+  },
+  "Q2-1": {
+   "corner": 1,
+   "start": 76.39433333333334,
+   "end": 130.89302083333328
+  },
+  "Q2-2": {
+   "corner": 1,
+   "start": 130.1930208333333,
+   "end": 184.61641666666662
+  },
+  "Q2-3": {
+   "corner": 1,
+   "start": 183.91641666666663,
+   "end": 268.5421458333332
+  },
+  "Q2-4": {
+   "corner": 1,
+   "start": 267.84214583333323,
+   "end": 402.2754166666663
+  },
+  "Q3-1": {
+   "corner": 2,
+   "start": 99.94999999999999,
+   "end": 151.04999999999995
+  },
+  "Q3-2": {
+   "corner": 2,
+   "start": 150.34999999999997,
+   "end": 390.66731249999964
+  },
+  "Q4-1": {
+   "corner": 3,
+   "start": 69.45,
+   "end": 94.21470833333336
+  },
+  "Q4-2": {
+   "corner": 3,
+   "start": 93.51470833333336,
+   "end": 143.42489583333327
+  },
+  "Q4-3": {
+   "corner": 3,
+   "start": 142.72489583333328,
+   "end": 258.278520833333
+  },
+  "Q5-1": {
+   "corner": 4,
+   "start": 91.57118750000002,
+   "end": 154.27756249999993
+  },
+  "Q5-2": {
+   "corner": 4,
+   "start": 153.57756249999994,
+   "end": 245.1420208333332
+  },
+  "Q5-3": {
+   "corner": 4,
+   "start": 244.4420208333332,
+   "end": 404.99222916666616
+  },
+  "Q6-1": {
+   "corner": 5,
+   "start": 44.631520833333354,
+   "end": 129.44999999999996
+  },
+  "Q6-2": {
+   "corner": 5,
+   "start": 128.74999999999997,
+   "end": 277.65000000000003
+  },
+  "Q6-3": {
+   "corner": 5,
+   "start": 276.95000000000005,
+   "end": 393.3581666666666
+  }
+ },
+ "sources": "出典：Tuten, T. L. (2026). Marketing Communications for a Digital Age. SAGE.（第5章・第12章）ほか、各動画のスライドに記載"
+};
+
+{
+const GAME_URL = "";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY = "marcom12ai_v1";
+const C = DATA.corners, N = C.length;
+const FRESH = () => ({sid: "", stage: 0, mode: "watch", slots: null, rew: [], tries: Array(N).fill(0), view: null});
+let S = Object.assign(FRESH(), load() || {});
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY, JSON.stringify(S))}catch(e){}}
+const NAMES = C.map(c => `第${c.ep}話 コーナー${c.co}`);
+
+function steps(){
+  const items = [];
+  NAMES.forEach((n, i) => { items.push([n, i * 2, i]); items.push(["クイズ" + (i + 1), i * 2 + 1, null]); });
+  items.push(["ゲーム（準備中）", N * 2, null]); items.push(["第4話 振り返り（準備中）", N * 2 + 1, null]);
+  const now = S.stage < N ? S.stage * 2 + (S.mode === "watch" ? 0 : 1) : N * 2;
+  $("#steps").innerHTML = S.sid ? items.map(([n, k, ci]) => {
+    const can = ci !== null && ci <= Math.min(S.stage, N - 1) && !(ci === S.stage && S.mode === "watch" && !S.view);
+    return `<li class="${k < now ? "done" : k === now ? "now" : ""}">${can ? `<button data-ci="${ci}">${esc(n)}</button>` : esc(n)}</li>`;
+  }).join("") : "";
+  document.querySelectorAll(".steps button").forEach(b => b.onclick = () => { S.view = +b.dataset.ci; render(); scrollTo(0, 0); });
+}
+function newSlots(ci){
+  const qs = DATA.quiz[ci + 1];
+  const main = qs.filter(q => !q.reserve), res = qs.filter(q => q.reserve);
+  return [0, 1].map(k => ({pool: [main[k].id, res[k].id], cur: 0, pick: null, state: "open"}));
+}
+const qById = id => Object.values(DATA.quiz).flat().find(q => q.id === id);
+const normSid = s => String(s).normalize("NFKC").replace(/[\s\-‐ー－]/g, "").toUpperCase();
+function start(){
+  $("#app").innerHTML = `<section class="card"><h2><small>はじめに</small>学籍番号を入れてください</h2>
+    <p>最後に、クイズの結果をまとめた「確認コード」が出ます。その確認コードを WebClass に出してもらいます。</p>
+    <div class="row"><input class="sid" id="sid" inputmode="latin" autocomplete="off" placeholder="例：202612345" aria-label="学籍番号"><button class="btn" id="ok" disabled>はじめる</button></div>
+    <p class="note">同じブラウザなら、途中でやめても続きから再開できます。</p></section>`;
+  const i = $("#sid"), ok = $("#ok");
+  i.oninput = () => { ok.disabled = normSid(i.value).length < 4; };
+  i.onkeydown = e => { if (e.key === "Enter" && !ok.disabled) ok.click(); };
+  ok.onclick = () => { S.sid = normSid(i.value); render(); };
+  i.focus();
+}
+function review(){
+  const ci = S.view, c = C[ci];
+  const back = S.stage < N ? (S.mode === "watch" ? `${NAMES[S.stage]}の動画` : `クイズ${S.stage + 1}`) : "最後の画面";
+  $("#app").innerHTML = `<section class="card"><h2><small>${NAMES[ci]}</small>${esc(c.title)}</h2>${videoBox(c.file)}
+    <div class="row"><button class="btn" id="back">${esc(back)}に戻る</button></div></section>`;
+  onMissing($("#v"));
+  $("#back").onclick = () => { S.view = null; render(); scrollTo(0, 0); };
+}
+function render(){
+  steps(); save();
+  if (!S.sid) return start();
+  if (S.view !== null) return review();
+  if (S.stage < N && S.mode === "watch") return watch();
+  if (S.stage < N && S.mode === "rewatch") return rewatch();
+  if (S.stage < N) return quiz();
+  return finish();
+}
+function videoBox(src){ return `<div class="vwrap"><video id="v" controls playsinline preload="metadata" src="${esc(src)}"></video></div>`; }
+function onMissing(v){
+  v.addEventListener("error", () => {
+    v.parentNode.innerHTML = `<div class="missing">動画を読み込めませんでした。ページを読み込み直すか、時間をおいて開き直してください。</div>`;
+    const b = $("#next"); if (b) b.disabled = false;
+  });
+}
+function watch(){
+  const c = C[S.stage];
+  $("#app").innerHTML = `<section class="card"><h2><small>${NAMES[S.stage]}</small>${esc(c.title)}</h2>${videoBox(c.file)}
+    <div class="row"><button class="btn or" id="next" disabled>クイズに進む</button><span class="note" id="hint">最後まで見ると、クイズに進めます。</span></div></section>`;
+  const v = $("#v"); onMissing(v);
+  const ok = () => { if (!v.duration || v.currentTime >= v.duration - 2) { $("#next").disabled = false; $("#hint").textContent = "見終わりました。クイズに進めます。"; } };
+  v.addEventListener("ended", ok); v.addEventListener("timeupdate", ok);
+  $("#next").onclick = () => { if (!S.slots) S.slots = newSlots(S.stage); S.mode = "quiz"; render(); scrollTo(0, 0); };
+}
+function quiz(){
+  const ci = S.stage;
+  const html = S.slots.map((sl, k) => {
+    const q = qById(sl.pool[sl.cur]);
+    const judged = sl.state === "ok" || sl.state === "ng";
+    const opts = q.opts.map((o, j) => `<button class="opt ${sl.pick === j ? "sel" : ""}" data-k="${k}" data-j="${j}" ${judged ? "disabled" : ""}><b>${"ABC"[j]}</b><span>${esc(o)}</span></button>`).join("");
+    let res = "";
+    if (sl.state === "ok") res = `<p class="res ok">正解${q.note ? `<span>${esc(q.note)}</span>` : ""}</p>`;
+    if (sl.state === "ng") res = `<p class="res ng">ちがいます。答えが出てくる場面を、もう一度見ます。そのあと、同じ場面に答えが出てくる、別の問題に答えます。</p>`;
+    return `<div class="q ${sl.state === "ok" ? "ok" : sl.state === "ng" ? "ng" : ""}"><p class="qt"><span class="qn">問${k + 1}</span>${esc(q.text)}</p>${opts}${res}</div>`;
+  }).join("");
+  const allOk = S.slots.every(s => s.state === "ok"), anyNg = S.slots.some(s => s.state === "ng");
+  const canJudge = S.slots.every(s => s.state === "ok" || s.pick !== null) && S.slots.some(s => s.state === "open");
+  const last = ci === N - 1, endEp = ci + 1 < N ? C[ci + 1].ep !== C[ci].ep : true;
+  let foot;
+  if (allOk) foot = `<p class="done-big">2問とも正解です。</p><div class="row"><button class="btn" id="go">${last ? "最後へ進む" : endEp ? `第${C[ci].ep}話はここまで。第${C[ci + 1].ep}話へ進む` : "次のコーナーへ進む"}</button></div>`;
+  else if (anyNg) foot = `<div class="row"><button class="btn or" id="rw">答えが出てくる場面を見る</button></div>`;
+  else foot = `<div class="row"><button class="btn" id="judge" ${canJudge ? "" : "disabled"}>答え合わせをする</button><span class="note">2問とも選ぶと、答え合わせができます。</span></div>`;
+  $("#app").innerHTML = `<section class="card"><span class="tag">クイズ${ci + 1}</span><h2><small>${NAMES[ci]}のあと</small>2問とも正解で、次へ進めます</h2>
+    <div class="row" style="margin-top:4px"><button class="btn ghost" id="again">${NAMES[ci]}の動画を見直す</button></div>${html}${foot}</section>`;
+  $("#again").onclick = () => { S.view = ci; render(); scrollTo(0, 0); };
+  document.querySelectorAll(".opt:not([disabled])").forEach(b => b.onclick = () => { S.slots[+b.dataset.k].pick = +b.dataset.j; render(); });
+  if ($("#judge")) $("#judge").onclick = () => {
+    S.tries[ci]++;
+    S.slots.forEach(sl => { if (sl.state !== "open") return; sl.state = sl.pick === qById(sl.pool[sl.cur]).ans ? "ok" : "ng"; });
+    S.rew = S.slots.map((sl, k) => sl.state === "ng" ? k : -1).filter(k => k >= 0); render();
+  };
+  if ($("#rw")) $("#rw").onclick = () => { S.mode = "rewatch"; render(); scrollTo(0, 0); };
+  if ($("#go")) $("#go").onclick = () => { S.stage++; S.mode = "watch"; S.slots = null; render(); scrollTo(0, 0); };
+}
+function rewatch(){
+  const k = S.rew[0], sl = S.slots[k], q = qById(sl.pool[sl.cur]);
+  const sc = DATA.scenes[q.scene] || {}, c = C[sc.corner != null ? sc.corner : S.stage];
+  const ready = sc.start != null;
+  $("#app").innerHTML = `<section class="card"><span class="tag">見直し</span><h2><small>問${k + 1}の答えが出てくる場面</small>${NAMES[C.indexOf(c)]}　${esc(c.title)}</h2>${videoBox(c.file + (ready ? `#t=${sc.start.toFixed(1)},${sc.end.toFixed(1)}` : ""))}
+    <div class="row"><button class="btn or" id="next">問題に戻る</button><span class="note" id="hint">場面が終わると、動画は止まります。見終わったら「問題に戻る」を押してください。戻ると、この場面に答えが出てくる、別の問題が出ます。</span></div></section>`;
+  const v = $("#v"); onMissing(v);
+  if (!ready) { $("#hint").textContent = "（場面の時刻は、動画ができたあとに入ります）"; }
+  else {
+    v.addEventListener("loadedmetadata", () => { v.currentTime = sc.start; });
+    v.addEventListener("timeupdate", () => { if (v.currentTime >= sc.end - .3 && !v.dataset.done) { v.dataset.done = 1; v.pause(); $("#hint").textContent = "場面はここまでです。「問題に戻る」を押してください。"; } });
+  }
+  $("#next").onclick = () => {
+    sl.cur = 1 - sl.cur; sl.pick = null; sl.state = "open"; S.rew.shift();
+    S.mode = S.rew.length ? "rewatch" : "quiz"; render(); scrollTo(0, 0);
+  };
+}
+const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+async function makeCode(){
+  const tr = S.tries.map(n => Math.min(9, Math.max(1, n))).join("");
+  if (!S.nonce) { S.nonce = Array.from({length: 2}, () => AL[Math.floor(Math.random() * 32)]).join(""); save(); }
+  const msg = `MCP26A|12|${S.sid}|${tr}|${S.nonce}`;
+  let chk = "";
+  try {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg)));
+    for (let i = 0; i < 5; i++) chk += AL[h[i] % 32];
+  } catch (e) { chk = "XXXXX"; }
+  return `A12-${tr}-${S.nonce}${chk}`;
+}
+function finish(){
+  $("#app").innerHTML = `<section class="card"><span class="tag">第1話〜第3話 完了</span><h2>おつかれさまでした。ここまでです</h2>
+    <p>あなたの確認コード（学籍番号 ${esc(S.sid)}）：</p><div class="code" id="code">…</div>
+    <div class="row"><button class="btn ghost" id="copy">確認コードをコピー</button><span class="mini" id="cm"></span></div>
+    <p>この確認コードを、WebClass に出してください。</p>
+    <div class="q" style="border-color:var(--or);background:var(--co)"><p class="qt">このあとの「ゲーム」と「第4話（振り返り）」について</p><p style="margin:0">ゲームは、完成しだい公開します。公開したら、このページと WebClass でお知らせします。第4話（振り返り）は、ゲームのあとに見る動画です。ゲームと一緒に公開します。</p></div>
+    <p class="src">${esc(DATA.sources)}</p></section>`;
+  makeCode().then(c => { $("#code").textContent = c; $("#copy").onclick = () => { navigator.clipboard.writeText(c).then(() => { $("#cm").textContent = "コピーしました"; }, () => { $("#cm").textContent = "コピーできませんでした。手で書き写してください"; }); }; });
+}
+$("#reset").onclick = () => {
+  const b = $("#reset");
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "本当にはじめからにしますか？（もう一度押すと消えます）"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "はじめからやり直す"; }, 5000); return; }
+  b.dataset.sure = ""; b.textContent = "はじめからやり直す"; S = FRESH(); render(); scrollTo(0, 0);
+};
+render();
+}
+</script>
+</body>
+</html>

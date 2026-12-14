@@ -532,23 +532,26 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY = "marcom12ai_v1";
 const C = DATA.corners, N = C.length;
-const FRESH = () => ({sid: "", stage: 0, mode: "watch", slots: null, rew: [], tries: Array(N).fill(0), view: null});
+const FRESH = () => ({sid: "", stage: 0, mode: "watch", slots: null, rew: [], tries: Array(N).fill(0), view: null, v4: null});
 let S = Object.assign(FRESH(), load() || {});
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY, JSON.stringify(S))}catch(e){}}
 const NAMES = C.map(c => `第${c.ep}話 コーナー${c.co}`);
+const E4 = [{file: "s12ai_e4c1.mp4", title: "どこまで、AIに任せた？"}, {file: "s12ai_e4c2.mp4", title: "出来事に、どう答えた？"}];
 
 function steps(){
   const items = [];
   NAMES.forEach((n, i) => { items.push([n, i * 2, i]); items.push(["クイズ" + (i + 1), i * 2 + 1, null]); });
-  items.push(["ゲーム", N * 2, "game"]); items.push(["第4話 振り返り（準備中）", N * 2 + 1, null]);
+  items.push(["ゲーム", N * 2, "game"]); E4.forEach((e, k) => items.push([`第4話 コーナー${k + 1}（ゲームのあと）`, N * 2 + 1 + k, "e4-" + k]));
   const now = S.stage < N ? S.stage * 2 + (S.mode === "watch" ? 0 : 1) : N * 2;
   $("#steps").innerHTML = S.sid ? items.map(([n, k, ci]) => {
     const can = ci !== null && ci <= Math.min(S.stage, N - 1) && !(ci === S.stage && S.mode === "watch" && !S.view);
+    if (typeof ci === "string" && ci.startsWith("e4-")) return `<li class="${S.v4 === +ci.slice(3) ? "now" : ""}">${S.stage >= N ? `<button data-e4="${ci.slice(3)}">${esc(n)}</button>` : esc(n)}</li>`;
     if (ci === "game") return `<li class="${k === now ? "now" : ""}">${S.stage >= N ? `<a href="${GAME_URL}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)}</li>`;
     return `<li class="${k < now ? "done" : k === now ? "now" : ""}">${can ? `<button data-ci="${ci}">${esc(n)}</button>` : esc(n)}</li>`;
   }).join("") : "";
-  document.querySelectorAll(".steps button").forEach(b => b.onclick = () => { S.view = +b.dataset.ci; render(); scrollTo(0, 0); });
+  document.querySelectorAll(".steps button[data-ci]").forEach(b => b.onclick = () => { S.view = +b.dataset.ci; S.v4 = null; render(); scrollTo(0, 0); });
+  document.querySelectorAll(".steps button[data-e4]").forEach(b => b.onclick = () => { S.v4 = +b.dataset.e4; S.view = null; render(); scrollTo(0, 0); });
 }
 function newSlots(ci){
   const qs = DATA.quiz[ci + 1];
@@ -580,6 +583,7 @@ function render(){
   steps(); save();
   if (!S.sid) return start();
   if (S.view !== null) return review();
+  if (S.v4 != null && S.stage >= N) return ep4();
   if (S.stage < N && S.mode === "watch") return watch();
   if (S.stage < N && S.mode === "rewatch") return rewatch();
   if (S.stage < N) return quiz();
@@ -648,6 +652,14 @@ function rewatch(){
     S.mode = S.rew.length ? "rewatch" : "quiz"; render(); scrollTo(0, 0);
   };
 }
+function ep4(){
+  const k = S.v4, e = E4[k];
+  $("#app").innerHTML = `<section class="card"><span class="tag">ゲームのあと</span><h2><small>第4話 コーナー${k + 1}</small>${esc(e.title)}</h2>${videoBox(e.file)}
+    <div class="row">${k + 1 < E4.length ? `<button class="btn" id="n4">第4話 コーナー${k + 2}へ</button>` : ""}<button class="btn ghost" id="b4">最後の画面に戻る</button></div></section>`;
+  onMissing($("#v"));
+  if ($("#n4")) $("#n4").onclick = () => { S.v4 = k + 1; render(); scrollTo(0, 0); };
+  $("#b4").onclick = () => { S.v4 = null; render(); scrollTo(0, 0); };
+}
 const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 async function makeCode(){
   const tr = S.tries.map(n => Math.min(9, Math.max(1, n))).join("");
@@ -665,8 +677,9 @@ function finish(){
     <p>あなたの確認コード（学籍番号 ${esc(S.sid)}）：</p><div class="code" id="code">…</div>
     <div class="row"><button class="btn ghost" id="copy">確認コードをコピー</button><span class="mini" id="cm"></span></div>
     <p>この確認コードを、WebClass に出してください。</p>
-    <div class="q" style="border-color:var(--or);background:var(--co)"><p class="qt">次は「ゲーム」です</p><p>AIの部下・アイと一緒に、こつぶを売る半年を進めます。ゲームのはじめに、もう一度、学籍番号を入れてください。最後に出る「クリアコード」も、WebClass に出してください。</p><p class="row" style="margin:8px 0"><a class="btn" href="${GAME_URL}" target="_blank" rel="noopener">ゲームを始める（新しいタブで開きます）</a></p><p style="margin:0">第4話（振り返り）は、ゲームのあとに見る動画です。準備ができしだい、このページと WebClass でお知らせします。</p></div>
+    <div class="q" style="border-color:var(--or);background:var(--co)"><p class="qt">次は「ゲーム」です</p><p>AIの部下・アイと一緒に、こつぶを売る半年を進めます。ゲームのはじめに、もう一度、学籍番号を入れてください。最後に出る「クリアコード」も、WebClass に出してください。</p><p class="row" style="margin:8px 0"><a class="btn" href="${GAME_URL}" target="_blank" rel="noopener">ゲームを始める（新しいタブで開きます）</a></p><p style="margin:0">ゲームを終えたら、第4話（振り返り）の動画を見てください。</p><p class="row" style="margin:8px 0">${E4.map((e, k) => `<button class="btn ghost" data-w4="${k}">第4話 コーナー${k + 1}　${esc(e.title)}</button>`).join("")}</p></div>
     <p class="src">${esc(DATA.sources)}</p></section>`;
+  document.querySelectorAll("[data-w4]").forEach(b => b.onclick = () => { S.v4 = +b.dataset.w4; render(); scrollTo(0, 0); });
   makeCode().then(c => { $("#code").textContent = c; $("#copy").onclick = () => { navigator.clipboard.writeText(c).then(() => { $("#cm").textContent = "コピーしました"; }, () => { $("#cm").textContent = "コピーできませんでした。手で書き写してください"; }); }; });
 }
 $("#reset").onclick = () => {

@@ -1159,7 +1159,7 @@ function mTick(){
   const ph = MS.R.phase, k = ph && ph[0] === "s" ? +ph[1] : 0;
   if (k && S.stage === 2 * k - 1 && !MS.sub[k]){
     if (MS.R.closing === k) mSubmit(k, true);
-    else { const d = JSON.stringify(mDraft(k)); if (d !== MS.lastDraft && (MS.tDraft || 0) + 5000 < Date.now()){ MS.lastDraft = d; MS.tDraft = Date.now(); NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, ["d" + k]: {...JSON.parse(d), sub: false}}).catch(() => { MS.lastDraft = ""; }); } }
+    else { const d = JSON.stringify(mDraft(k)); if (d !== MS.lastDraft && (MS.tDraft || 0) + 20000 < Date.now()){ MS.lastDraft = d; MS.tDraft = Date.now(); NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, ["d" + k]: {...JSON.parse(d), sub: false}}).catch(() => { MS.lastDraft = ""; }); } }
   } else if (k && MS.R.closing === k && !MS.sub[k]) mSubmit(k, true);   // 見直しや前の画面にいたとき
   if (S.stage === 0 || [2, 4].includes(S.stage)) mDecorate();
 }

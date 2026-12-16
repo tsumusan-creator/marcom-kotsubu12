@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新商品ポジショニング陣取り（1人用）</title>
+<style>
+/* VOICE: 教室の対戦ゲーム。落ち着いた授業らしさ、少しだけ遊び
+   IDEA: 1枚の地図（ポジショニングマップ）を、教室の全員で取り合う
+   PICTURE: 地図そのもの。お客さんの群れと、全員の商品の点
+   COLOUR and TYPE: 講座の青 #00508F、オレンジ #C56A00、生成り #FFF8EC。端末の字
+   LAYOUT: 1列。上に進み具合、中央に地図、下に操作 */
+:root{color-scheme:light;--pri:#00508F;--or:#C56A00;--ink:#1B2838;--sub:#5A6473;--line:#D7DEE6;--bg:#F4F6F9;--ok:#1A7742;--ng:#B8372E;--cb:#E6F0F8;--co:#FBF1E4;--cream:#FFF8EC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif}
+header{background:var(--pri);color:#fff}
+header .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:19px}
+header .tag{font-size:12px;background:#fff;color:var(--pri);border-radius:6px;padding:1px 8px;font-weight:700}
+main{max-width:980px;margin:0 auto;padding:12px 12px 60px}
+.steps{display:flex;gap:4px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 10px;font-size:12.5px}
+.steps li{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--sub)}
+.steps li.now{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+.steps li.done{background:var(--cb);border-color:var(--pri);color:var(--pri)}
+.view{display:flex;gap:6px;margin:0 0 10px}
+.view button{font:inherit;font-size:13px;border:2px solid var(--pri);background:#fff;color:var(--pri);border-radius:999px;padding:3px 14px;cursor:pointer}
+.view button.on{background:var(--pri);color:#fff}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px #1b283814;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:19px;line-height:1.4}
+.card h2 small{display:block;font-size:13px;color:var(--sub);font-weight:500}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.mapwrap{position:relative}
+canvas{width:100%;height:auto;display:block;border-radius:12px;background:#fff;touch-action:manipulation}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:12px;padding:8px 20px;font:inherit;font-weight:700;cursor:pointer;background:var(--pri);color:#fff}
+.btn.or{background:var(--or)}
+.btn:disabled{background:#B7C2CE;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.note{font-size:13.5px;color:var(--sub)}
+.research{background:var(--co);border-left:5px solid var(--or);border-radius:10px;padding:10px 12px;margin:8px 0}
+.research b{color:var(--or)}
+.msg{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;font:inherit;cursor:pointer;min-height:44px}
+.msg.sel{border-color:var(--pri);background:var(--cb)}
+.big{font-size:30px;font-weight:700;color:var(--pri)}
+.kpi{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0}
+.kpi div{background:var(--cb);border-radius:12px;padding:8px 14px}
+.kpi span{display:block;font-size:12px;color:var(--sub)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+th{font-size:12.5px;color:var(--sub);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:#FFF1DE;font-weight:700}
+.lesson{background:var(--cb);border-radius:12px;padding:12px 14px;margin-top:12px}
+.lesson h3{margin:0 0 4px;font-size:15.5px;color:var(--pri)}
+.lesson ul{margin:4px 0 0;padding-left:1.2em}.lesson li{margin:3px 0}
+.made{font-size:12px;color:var(--sub);margin-top:10px}
+.timer{font-weight:700;color:var(--or)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin-top:6px}
+.rules{margin:.2em 0 .4em;padding-left:1.3em}.rules li{margin:4px 0}
+.why{background:#FFF8EC;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14.5px}
+.screen .big{font-size:40px}.screen table{font-size:18px}.screen .lesson{font-size:18px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.viewonly .msg,.viewonly .pm,.viewonly canvas{pointer-events:none}
+.viewonly #ok,.viewonly #go,.viewonly #again,.viewonly #back{display:none}
+.viewban{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#FFF4D6;border:1px solid #E0A800;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.grp{margin:10px 0}.gh{margin:0;font-weight:700;color:var(--pri)}
+.grp .msg{margin-top:5px;padding:6px 10px;min-height:40px}
+.okc{color:var(--ok)}.midc{color:#A35A00}.ngc{color:var(--ng)}
+.alloc{display:flex;align-items:center;gap:8px;margin:6px 0}.alloc span{flex:1}.alloc b{min-width:2em;text-align:center;font-size:20px}
+.pm{font:inherit;font-size:20px;width:44px;height:40px;border-radius:10px;border:2px solid var(--pri);background:#fff;color:var(--pri);cursor:pointer}
+table.mt td.c,table.mt th.c{text-align:center;padding:4px 2px}table.mt th.c{white-space:nowrap;font-size:11.5px;writing-mode:vertical-rl;vertical-align:bottom;height:5.5em}table.mt .hl{background:#FFF1DE}
+#gbar{position:sticky;top:0;z-index:5;display:none;gap:10px;align-items:baseline;flex-wrap:wrap;background:#fff;border:2px solid var(--or);border-radius:12px;padding:4px 12px;margin-bottom:8px}
+#gbar b{font-size:22px;color:var(--or)}#gbar b.ngc{color:var(--ng)}
+@media (max-width:760px){
+ .view{display:none}
+ header .in{padding:6px 12px;gap:8px}header h1{font-size:16px}header .in span:last-child{display:none}
+ .steps li{display:none}.steps li.now{display:inline-block}.steps{margin:0 0 6px}
+ main{padding:8px 8px 40px}.card{padding:12px;border-radius:12px}.card h2{font-size:17px}
+ #gbar .note{display:none}#gbar{padding:2px 10px}
+ .why{font-size:14px}.lesson{font-size:15px}
+ table{font-size:13px}th,td{padding:4px 3px}
+ .big{font-size:26px}
+}
+details.segs summary{cursor:pointer;color:var(--pri);font-weight:700;margin:6px 0}
+code.code{font-size:20px;font-weight:700;background:#fff;padding:2px 8px;border-radius:6px;user-select:all}
+</style>
+
+</head>
+<body>
+<header><div class="in"><h1>新商品ポジショニング陣取り</h1><span class="tag">試作・1人用（何度でも遊べる版）</span><span style="font-size:12.5px;opacity:.85">ほかの29社は、コンピューターが動かしています</span></div></header>
+<main>
+<ol class="steps" id="steps"></ol>
+<div class="view" id="viewSw"><button data-v="me" class="on">学生のスマホの画面</button><button data-v="screen">教室のスクリーン</button></div>
+<div id="gbar"></div>
+<div id="app"></div>
+<p class="made">場面・会社・配る商品と社内からの連絡・お客さんの数、セグメントの声と買う理由、型の響き方、メディアの見られ方は、説明のために作った設定です。</p>
+</main>
+<script>
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* ---------- 市場（作った例） ----------
+   地図：横＝値段（0 安い〜9 高い）、縦＝食べる場面（0 ふだんのおやつ〜9 特別な日）
+   type：そのセグメントに響きやすいクリエイティブの型（このゲームでの設定）
+   media：そのセグメントがよく見るメディア（このゲームでの設定。1＝よく見る） */
+const SEG = [
+  {id:"A", name:"毎日のちょこっとおやつ", short:"毎日", x:1.5, y:1.5, n:30000, col:"#2E7D4F",
+   who:"ふだんのおやつに、安めのチョコ菓子を買う人", voice:"いつもの毎日の、何気ない場面にあるのがいい", type:"res", near:["emo","sto"], demo:"50代前後が中心。家族の分もまとめて買う",
+   media:{tv:1, sns:.8, inf:.2, shop:1, own:.2}},
+  {id:"B", name:"差し入れ・みんなで分ける", short:"差し入れ", x:1.5, y:5.5, n:18000, col:"#2F5FA8",
+   who:"部活やバイト先への差し入れに、配れるお菓子を買う人", voice:"配ったときに、みんなで笑って盛り上がりたい", type:"emo", near:["sto","res"], demo:"10代後半〜20代の男女が中心。部活・バイト・サークルで配る",
+   media:{tv:.4, sns:1, inf:.8, shop:.8, own:.2}},
+  {id:"C", name:"がんばった自分へのごほうび", short:"ごほうび", x:6.5, y:6.5, n:25000, col:"#8A4FA8",
+   who:"少し高くても、自分のために特別なチョコを買う人", voice:"味や口どけを、ゆっくり楽しみたい", type:"sen", near:["emo"], demo:"20〜30代の女性が中心",
+   media:{tv:.4, sns:1, inf:.8, shop:.8, own:.2}},
+  {id:"D", name:"大切な人への贈り物", short:"贈り物", x:8.5, y:8.5, n:15000, col:"#B8372E",
+   who:"特別な日に、高めのお菓子を贈り物として買う人", voice:"選んだわけや、相手との思い出のいきさつまで、伝えたい", type:"sto", near:["emo","res"], demo:"50〜60代の男女が中心",
+   media:{tv:1, sns:.4, inf:.2, shop:.8, own:.8}},
+  {id:"E", name:"話題の新作を試したい", short:"新作", x:5.5, y:1.5, n:12000, col:"#C56A00",
+   who:"新しい味が出ると、まず試してみる人", voice:"ほかの商品と、どこがどう違うのか、はっきり知りたい", type:"usp", near:["sen"], demo:"10〜20代の男女が中心",
+   media:{tv:.4, sns:.8, inf:1, shop:.8, own:.2}}
+];
+const fmt = v => Math.round(v).toLocaleString("ja-JP");
+const TOTAL = SEG.reduce((s, g) => s + g.n, 0);
+const R = 3.0;
+const TYPES = [
+  {id:"res", name:"共鳴", def:"思い出や、ある人たちの経験を呼び起こす場面・体験を見せる（なつかしさなど）"},
+  {id:"emo", name:"感情", def:"強く売り込まずに、見る人を引き込み、気持ち（喜び、誇り、感動など）を引き出す"},
+  {id:"sen", name:"感覚", def:"五感（味、香り、音、手ざわり、見た目など）に訴えて、体験に引き込む"},
+  {id:"sto", name:"ストーリーテリング", def:"登場人物・葛藤・解決のある物語で、気持ちに訴える"},
+  {id:"usp", name:"USP（独自の売り）", def:"ほかの商品にはない物理的な特徴（形・作り方・材料など）から生まれる、すぐれた良さを言う"}
+];
+/* セグメントごとの「買う理由」（ニーズ）、約束の選択肢、コピー（このゲームでの設定）
+   need：◎の約束。share＝そのセグメントのお客さんのうち、その理由で買う人の割合
+   bad：×の約束（ほかのセグメント向け） */
+const BRIEF = {
+  A: {needs: [{id:"A1", text:"毎日食べても、続けやすい値段", short:"値段が手ごろ", share:.5},
+              {id:"A2", text:"ひと口サイズで、食べたい分だけ", short:"ひと口ずつ食べられる", share:.3},
+              {id:"A3", text:"勉強や仕事の合間の、ひと息に", short:"ひと息つける", share:.2}],
+      bad: [{id:"A4", text:"ひと粒ずつ、宝石のような見た目"}, {id:"A5", text:"贈って恥ずかしくない、老舗の品"}],
+      copies: [{p:"A1", type:"res", text:"買い物のついでに、お財布を気にせず、いつもの一粒。"}, {p:"A1", type:"usp", text:"包み紙をなくしたシンプル包装だから、1粒10円。"},
+               {p:"A2", type:"res", text:"夕ごはんの前だから、ひと口だけ。"}, {p:"A2", type:"usp", text:"ひと口サイズ。食べたい分だけ。"},
+               {p:"A3", type:"res", text:"三時のチャイムと、いつもの一粒。"}, {p:"A3", type:"emo", text:"ふぅ。の、おともに。"},
+               {p:"A1", type:"res", lie:true, text:"給食のあとの楽しみが、1粒5円になりました。"}]},
+  B: {needs: [{id:"B1", text:"個包装で、配りやすい", short:"配りやすい", share:.5},
+              {id:"B2", text:"配ると、話が盛り上がる", short:"話が盛り上がる", share:.3},
+              {id:"B3", text:"たっぷり入って、お得", short:"量のわりに安い", share:.2}],
+      bad: [{id:"B4", text:"自分だけの、とっておきの味"}, {id:"B5", text:"この冬だけの、期間限定の味"}],
+      copies: [{p:"B1", type:"emo", text:"「どうぞ」のひと言が、ちょっと楽しくなる。"}, {p:"B1", type:"usp", text:"40粒入り。ぜんぶ個包装。"},
+               {p:"B2", type:"emo", text:"配った人が、いちばん笑ってた。"}, {p:"B2", type:"res", text:"部室の机に置いたら、自然と人が集まった。"},
+               {p:"B3", type:"emo", text:"「え、まだあるの？」が、止まらない。"}, {p:"B3", type:"usp", text:"120粒入りの大袋だから、1袋でたっぷり配れる。"},
+               {p:"B1", type:"emo", lie:true, text:"ひとつずつに、名前が書ける。「どうぞ」が、もっと楽しくなる。"}]},
+  C: {needs: [{id:"C1", text:"舌の上でほどける、なめらかな口どけ", short:"口どけ・味", share:.5},
+              {id:"C2", text:"がんばった日の、自分だけの時間", short:"自分をねぎらう時間", share:.3},
+              {id:"C3", text:"ひと粒ずつ、宝石のような見た目", short:"見た目の高級感", share:.2}],
+      bad: [{id:"C4", text:"たっぷり入って、お得"}, {id:"C5", text:"配ると、話が盛り上がる"}],
+      copies: [{p:"C1", type:"sen", text:"舌の上で、ゆっくりほどける。"}, {p:"C1", type:"usp", text:"三度ねったチョコだから、口どけがちがう。"},
+               {p:"C2", type:"sen", text:"包みをひらく小さな音で、今日が終わる。"}, {p:"C2", type:"emo", text:"今日の私に、ちいさな拍手。"},
+               {p:"C3", type:"sen", text:"つややかな一粒を、光にかざして。"}, {p:"C3", type:"usp", text:"職人がひと粒ずつ、手で磨いて仕上げました。"},
+               {p:"C1", type:"sen", lie:true, text:"金箔をのせたひと粒が、舌の上でほどける。"}]},
+  D: {needs: [{id:"D1", text:"「ありがとう」の気持ちが伝わる", short:"気持ちが伝わる", share:.5},
+              {id:"D2", text:"贈って恥ずかしくない、老舗の品", short:"失礼にならない品格", share:.3},
+              {id:"D3", text:"日持ちがして、渡す日を選ばない", short:"日持ちする", share:.2}],
+      bad: [{id:"D4", text:"毎日食べても、続けやすい値段"}, {id:"D5", text:"ほかにない、二層の新食感"}],
+      copies: [{p:"D1", type:"sto", text:"上京の朝、母は黙って駅まで来た。十年目の今年、やっと「ありがとう」を箱につめる。"}, {p:"D1", type:"emo", text:"ひと箱ぶんの、ありがとう。"},
+               {p:"D2", type:"sto", text:"贈り物に迷った日、祖母がいつも通っていた店を思い出した。"}, {p:"D2", type:"sen", text:"箱をあける音まで、特別に。"},
+               {p:"D3", type:"sto", text:"母の誕生日に帰れない。だから、届くころもおいしいままの箱を送った。"}, {p:"D3", type:"usp", text:"常温で60日。渡す日を選びません。"},
+               {p:"D1", type:"sto", lie:true, text:"祖父の米寿の日。店の人が箱に手書きで添えてくれた「おめでとう」と一緒に渡した。"}]},
+  E: {needs: [{id:"E1", text:"ほかにない、二層の新食感", short:"新しい食感", share:.5},
+              {id:"E2", text:"写真に撮りたくなる、意外な見た目", short:"写真に撮りたくなる", share:.3},
+              {id:"E3", text:"この冬だけの、期間限定の味", short:"期間限定", share:.2}],
+      bad: [{id:"E4", text:"勉強や仕事の合間の、ひと息に"}, {id:"E5", text:"「ありがとう」の気持ちが伝わる"}],
+      copies: [{p:"E1", type:"usp", text:"焼いたチョコの殻に、生チョコをとじこめた二層づくり。"}, {p:"E1", type:"emo", text:"え、なにこれ。って言わせたい。"},
+               {p:"E2", type:"usp", text:"黒い殻を割ると、中はゆず色。"}, {p:"E2", type:"emo", text:"思わず撮って、思わず送った。"},
+               {p:"E3", type:"usp", text:"ゆずの皮を練りこんだ、冬だけの塩チョコ。"}, {p:"E3", type:"res", text:"こたつの上に、この冬だけの一粒。"},
+               {p:"E1", type:"usp", lie:true, text:"三層づくり。殻と生チョコのあいだに、ゆずのジュレ。"}]}
+};
+Object.keys(BRIEF).forEach(k => BRIEF[k].copies.forEach((c, i) => c.id = k + (i + 1)));
+/* lie：どの商品も持っていない特徴を言うコピー（各セグメントに1本。うその広告を体験させるため。いちばん多い買う理由・いちばん響く型にして、選びたくなるようにしてある） */
+/* 配られる商品（5種類。このゲームでの設定）
+   dev・mkt：商品開発部・マーケティング部からの連絡（狙いを、ある程度推測できる書き方）。home：両部が考えている値段と場面（地図のマス。画面にはまとめでだけ出す）。has：その商品が本当に言える、中身についての約束。usp：この商品が本当に持っている特徴を言うUSPのコピー */
+/* セグメントの中心からの距離で、選ばれやすさが下がる度合い：重み＝1 /（a＋距離）^p */
+const DECAY = {a: +(new URLSearchParams(location.search).get("da") || 1.5), p: +(new URLSearchParams(location.search).get("dp") || 1)};
+const NOBUY = +(new URLSearchParams(location.search).get("nb") || .25);   // 「買わない」の重み（標準的な商品1つの半分くらい）
+const MISFIT = +(new URLSearchParams(location.search).get("mf") || .7);   // 商品に合わないセグメントのお客さんは、選びにくい
+const PFIT = {k: +(new URLSearchParams(location.search).get("pk") || .1), min: +(new URLSearchParams(location.search).get("pm") || .35)};
+const PROD = [
+  {id:"A", name:"ひとつぶ10円の小粒チョコ", feat:"包み紙をなくしたシンプル包装。ひと口サイズで、1粒10円。",
+   dev:"包み紙をなくしたシンプル包装にして、ひと口サイズにしました。1粒10円で売れます。",
+   mkt:"毎日の買い物のついでに、かごに入れてもらえる商品にしたいと考えています。値段を気にせず、つい手に取れる商品です。",
+   home:{x:1, y:1}, usp:["A2", "A4"], has:["A1", "A2"]},
+  {id:"B", name:"個包装の大袋チョコ", feat:"ひと口サイズで、ぜんぶ個包装。40粒入りと、120粒入りの大袋がある。",
+   dev:"ひと口サイズで、ぜんぶ個包装にしました。40粒入りと、120粒入りの大袋があります。",
+   mkt:"ひとりで食べるより、人に配ったり、大勢で分けたりする場面で選ばれたいと考えています。特別な日というほどではなく、いつもより少しにぎやかな場面です。たくさん入っていても、手に取りやすい値段にしています。",
+   home:{x:1, y:5}, usp:["A4", "B2", "B6"], has:["A1", "A2", "B1", "B3"]},
+  {id:"C", name:"職人仕上げのひと粒チョコ", feat:"三度ねったチョコで、口どけがなめらか。職人がひと粒ずつ、手で磨いてつやを出し、1粒ずつ包んである。",
+   dev:"三度ねったチョコで、口どけをなめらかにしました。職人がひと粒ずつ、手で磨いてつやを出し、1粒ずつ包んでいます。",
+   mkt:"いつものチョコの倍くらいの値段でも、自分のために良いものを選びたい人に届けたいと考えています。ふだんより少し特別な、ひとりの時間に食べてほしい商品です。",
+   home:{x:6, y:6}, usp:["A4", "C2", "C6"], has:["A2", "B1", "C1", "C3"]},
+  {id:"D", name:"箱入りの老舗チョコ詰め合わせ", feat:"老舗（しにせ）の名前入りの箱に詰め合わせ。常温で60日もつ。",
+   dev:"老舗（しにせ）の名前の入った箱に詰め合わせました。常温で60日もちます。",
+   mkt:"自分で食べるより、だれかに渡す場面で選ばれたいと考えています。店のチョコの中でもいちばん高い値段になりますが、品のよさを大切にしています。",
+   home:{x:8, y:8}, usp:["D6"], has:["D2", "D3"]},
+  {id:"E", name:"冬限定の二層チョコ", feat:"焼いたチョコの黒い殻に、ゆず色の生チョコをとじこめた二層づくり。中の生チョコは、ゆずの皮を練りこんだ塩味。1粒ずつ包んである。この冬だけ。",
+   dev:"焼いたチョコの黒い殻に、ゆず色の生チョコをとじこめた二層づくりです。中の生チョコは、ゆずの皮を練りこんだ塩味です。1粒ずつ包んで、この冬だけ作ります。",
+   mkt:"店で見慣れない味を見つけると、つい手が伸びる人に、まず手に取ってほしいと考えています。特別な日のためというより、ふだんのおやつの時間に、ちょっと話題になる商品にしたいです。値段は、いつものチョコより少し高めですが、気軽に試せる範囲にしています。",
+   home:{x:5, y:1}, usp:["E1", "E3", "E5"], has:["C1", "E1", "E3"]}
+];
+/* 商品の配り方：1人用も教室用も、合うセグメントの人数に合わせて配る数を変え、商品による有利・不利を小さくする（?deal=even で5種類を同じ数ずつ） */
+const DEAL_CLASS = {A:9, B:6, C:7, D:5, E:3};
+function dealProducts(n){
+  const d = [];
+  if (new URLSearchParams(location.search).get("deal") !== "even"){   // 1人用も教室用も、セグメントの人数に合わせて配る（?deal=even で同じ数ずつ）
+    const tot = Object.values(DEAL_CLASS).reduce((a, b) => a + b, 0);
+    PROD.forEach(x => { for (let i = 0; i < Math.round(DEAL_CLASS[x.id] * n / tot); i++) d.push(x.id); });
+    while (d.length < n) d.push(pick(PROD).id); d.length = n;
+  } else while (d.length < n) d.push(...PROD.map(x => x.id));
+  d.length = n; return shuffle(d);
+}
+const prodOf = p => PROD.find(x => x.id === p.prod);
+/* 商品と置き場所の合い方：社内の狙いのマスから離れるほど、選ばれにくくなる（1マスで10%ずつ。いちばん下がっても35%） */
+const prodFit = (p, pos) => Math.max(PFIT.min, 1 - PFIT.k * Math.max(0, dist(pos, prodOf(p).home) - 1));   // 1マス以内のずれは減らさない（文から読み取る目安なので）
+/* 商品にない特徴を言うコピー（うその広告）
+   ・USPのコピーで、その商品の特徴ではないもの
+   ・商品の中身についての約束（値段・包装・量・口どけ・見た目・品格・日持ち・新食感・期間限定）を言うコピーで、その商品が持っていないもの */
+const CLAIM = ["A1", "A2", "B1", "B3", "C1", "C3", "D2", "D3", "E1", "E3"];
+const NEED_WRAP = ["C3"];   // 包み紙があることを前提にしたコピー（包み紙のない商品では、うそになる）
+const falseUsp = (p, c) => !!c && (c.lie || (c.type === "usp" && !prodOf(p).usp.includes(c.id)) || (CLAIM.includes(c.p) && !prodOf(p).has.includes(c.p)) || (NEED_WRAP.includes(c.id) && p.prod === "A"));
+const promiseText = id => { for (const k in BRIEF){ const f = [...BRIEF[k].needs, ...BRIEF[k].bad].find(x => x.id === id); if (f) return f.text; } return ""; };
+const q = t => "「" + String(t).replace(/「/g, "『").replace(/」/g, "』") + "」";
+const typeLevel = (g, t) => !t ? 0 : t === g.type ? 2 : g.near.includes(t) ? 1 : 0;   // 2：いちばん響く、1：ある程度響く、0：それ以外
+const copyOf = id => { for (const k in BRIEF){ const f = BRIEF[k].copies.find(c => c.id === id); if (f) return f; } return null; };
+const MEDIA = [
+  {id:"tv", name:"テレビCM", sub:"ペイド（有料）"},
+  {id:"sns", name:"SNSの短い動画広告", sub:"ペイド（有料）"},
+  {id:"inf", name:"インフルエンサーの投稿", sub:"ペイド（お金を払って紹介してもらう。教科書の図1.3では、ペイドとアーンドの重なり）"},
+  {id:"shop", name:"店頭（売り場のPOP）", sub:"店頭の広告（PESOとは別の分け方）"},
+  {id:"own", name:"自社のサイト・アプリ", sub:"オウンド（自社）"}
+];
+const BUDGET = 10;
+/* メディアごとに言うことを変えるか（IMC）。教科書 第1章 p.10「ひとつの声」、p.22「統一した声と、メディアごとの合わせ方の釣り合い」 */
+const IMC = [
+  {id:"same", text:"すべてのメディアで、同じコピーをそのまま使う", f:1},
+  {id:"adapt", text:"約束は同じまま、見せ方を各メディアに合わせる（テレビは映像で、SNSは短く、など）", f:1.08},
+  {id:"diff", text:"メディアごとに、別の約束を言う（見る人がちがうので）", f:.85}
+];
+const N_BOTS = 29;
+const segOf = id => SEG.find(s => s.id === id);
+const typeOf = id => TYPES.find(t => t.id === id);
+
+/* ---------- 乱数 ---------- */
+let seed = (+(new URLSearchParams(location.search).get("seed")) || (Date.now() % 100000)) + 7;
+function rnd(){ seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+for (let i = 0; i < 20; i++) rnd();
+const pick = a => a[Math.floor(rnd() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (p, g) => Math.hypot(p.x - g.x, p.y - g.y);
+const shuffleUI = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };   // 画面の並べ替え用（相手の動きの乱数とは別）
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 状態 ---------- */
+const S = {stage: 0, view: "me", me: null, players: [], res: [null, null, null], sel: null, brief: {}, alloc: {}, timer: null, left: 0};
+window.__S = () => S; window.__SEG = SEG; setTimeout(() => window.__BRIEF = BRIEF);
+function makePlayers(){
+  const nums = shuffle(Array.from({length: N_BOTS + 1}, (_, i) => i + 1));
+  const pdeck = dealProducts(N_BOTS + 1);
+  const ps = [];
+  for (let i = 0; i <= N_BOTS; i++){
+    const r = rnd(), type = r < .2 ? "center" : r < .8 ? "prod" : "random";
+    ps.push({id: i, name: "商品No." + String(nums[i]).padStart(2, "0"), bot: i > 0, type, skill: rnd(), prod: pdeck[i], p1: null, p2: null, brief: null, alloc: null});
+  }
+  S.players = ps; S.me = ps[0];
+}
+
+/* ---------- 計算 ----------
+   お客さんは、近い範囲（R）にある商品の中から選ぶ。
+   選ばれやすさ ＝ 位置（近いほど強い）× クリエイティブ（ステップ2から）× メディア（ステップ3）
+   ステップ2から：セグメントのお客さんを「買う理由」ごとに分ける。
+   その理由を約束した商品（お客さんが見るコピーの約束で決める）が範囲の中にあれば、その理由のお客さんの多く（中心近くで7割）は、
+   その約束をした商品どうしで分け合う（同じ約束が多いほど薄まる）。残りは、範囲の中の全部の商品で分け合う。 */
+const SHARE_PROMISED = .7;
+function shownPromise(p){ const b = p.brief; if (!b || !b.copy) return null; const c = copyOf(b.copy); return falseUsp(p, c) ? null : c.p; }   // お客さんに見える約束（コピーがなければ、見えない。商品にない特徴を言うコピーは、信じてもらえないので約束にならない）   // お客さんに見える約束（コピーがなければ、見えない）
+function creative(p, g){
+  const b = p.brief;
+  if (!b || !b.target || b.target !== g.id) return {f: .8, off: true};
+  const c = b.copy ? copyOf(b.copy) : null;
+  const isNeed = !!b.promise && BRIEF[g.id].needs.some(n => n.id === b.promise);
+  const ty = !!b.type && b.type === g.type;                       // ブリーフで決めた型が、響く型か
+  const tyCopy = !!c && c.type === g.type;                         // お客さんが見るコピーの型が、いちばん響く型か
+  const tyNear = !!c && !tyCopy && g.near.includes(c.type);       // ある程度響く型か
+  const pDiff = !!c && !!b.promise && c.p !== b.promise;           // コピーの約束が、ブリーフの約束とちがう
+  const tDiff = !!c && !pDiff && !!b.type && c.type !== b.type;    // 約束は同じで、型だけちがう
+  const cp = !!c && isNeed && !pDiff && !tDiff && ty;             // ブリーフとコピーがそろい、響く型
+  // お客さんが反応するのはコピー。ブリーフは、コピーとずれたときだけ効く（ずれの減点）
+  const fu = falseUsp(p, c);   // 商品にない特徴を言うと、信用されず、選ばれにくい
+  const badBrief = !!b.promise && !isNeed;   // ブリーフの約束が、買う理由に当たらない：制作の方向がぶれる
+  const f = (tyCopy ? 1.25 : tyNear ? 1.12 : 1) * (cp ? 1.1 : 1) * (pDiff ? .85 : tDiff ? .92 : 1) * (c ? 1 : .8) * (fu ? .6 : 1) * (badBrief ? .6 : 1);
+  return {f, pr: isNeed, ty, tyCopy, tyNear, cp, pDiff, tDiff, noCopy: !c, fu, badBrief};
+}
+function mediaFit(p, g){
+  const a = p.alloc; if (!a) return {f: .6, reach: 0, ch: 0, used: 0, syn: 0};   // 広告費を分けていない（時間切れなど）は、全部0と同じ
+  let eff = 0, good = 0, ch = 0, used = 0;
+  MEDIA.forEach(m => { const v = a[m.id] || 0; used += v;
+    const w = g.media[m.id] >= .8 ? g.media[m.id] : g.media[m.id] * .4;   // ねらう人があまり見ないメディアは、ほとんど効かない
+    eff += w * (1 - Math.exp(-v / 3));        // 1つのメディアに集めすぎると、効き目は頭打ちになる
+    if (g.media[m.id] >= .8) good += v; if (v >= 2) ch++; });
+  const reach = used ? good / used : 0;
+  const syn = MEDIA.filter(m => g.media[m.id] >= .8 && (a[m.id] || 0) >= 2).length >= 3 && reach >= .8 ? .1 : 0;   // よく見るメディアにしぼったときだけ   // よく見るメディア3つ以上で同じメッセージ：相乗効果
+  const im = IMC.find(x => x.id === p.imc), imf = !im || !used ? 1 : im.id === "adapt" ? (ch < 2 ? 1 : 1 + (im.f - 1) * reach) : im.f;   // 広告費を使っていなければ、IMCの選び方も効かない   // 見せ方を合わせる効き目は、2つ以上のメディアを使うときだけ
+  return {f: (.6 + .5 * eff + syn) * imf, reach, ch, used, syn, imf};
+}
+function posOf(p, round){ return round === 1 ? p.p1 : p.p2; }
+function compute(round){
+  const out = {round, per: {}, seg: {}, from: {}};
+  S.players.forEach(p => { out.per[p.id] = 0; out.from[p.id] = []; });
+  SEG.forEach(g => {
+    const near = S.players.filter(p => dist(posOf(p, round), g) <= R);
+    const got = {}; near.forEach(p => got[p.id] = 0);
+    const w = {}; near.forEach(p => { const cf = round >= 2 ? creative(p, g).f : 1, mf = round >= 3 ? mediaFit(p, g).f : 1; w[p.id] = cf * mf * prodFit(p, posOf(p, round)) * (g.id === p.prod ? 1 : MISFIT) / Math.pow(DECAY.a + dist(posOf(p, round), g), DECAY.p); });
+    const share = (list, n) => { const sum = list.reduce((t, p) => t + w[p.id], 0) + NOBUY; if (sum > 0) list.forEach(p => got[p.id] += n * w[p.id] / sum); };   // NOBUY：「どれも買わない」お客さん。商品が少なくても、出来が悪ければ全員は取れない
+    if (round === 1 || !near.length) share(near, g.n);
+    else BRIEF[g.id].needs.forEach(need => {
+      const n = g.n * need.share, prom = near.filter(p => p.brief && p.brief.target === g.id && shownPromise(p) === need.id);
+      if (prom.length){
+        // その約束をした商品が中心に近いほど、その理由のお客さんを多く引きつける（いちばん近い商品で決まる。中心で7割、範囲の端で約5割）
+        const best = Math.max(...prom.map(p => 1 - .25 * dist(posOf(p, round), g) / R)), f = SHARE_PROMISED * best;
+        share(prom, n * f); share(near, n * (1 - f));
+      } else share(near, n);
+    });
+    near.forEach(p => { out.per[p.id] += got[p.id]; out.from[p.id].push({seg: g.id, v: got[p.id], count: near.length}); });
+    out.seg[g.id] = {count: near.length, lost: near.length ? 0 : g.n};
+  });
+  const ranks = S.players.map(p => ({id: p.id, v: out.per[p.id]})).sort((a, b) => b.v - a.v);
+  out.rank = {}; ranks.forEach((r, i) => out.rank[r.id] = (i > 0 && Math.round(r.v) === Math.round(ranks[i - 1].v)) ? out.rank[ranks[i - 1].id] : i + 1);
+  out.order = ranks;
+  out.lostTotal = SEG.reduce((s, g) => s + out.seg[g.id].lost, 0);
+  return out;
+}
+function nearestSeg(pos){ return SEG.slice().sort((a, b) => dist(pos, a) - dist(pos, b))[0]; }
+function centerish(pos){ return Math.abs(pos.x - 4.5) <= .5 && Math.abs(pos.y - 4.5) <= .5; }   // 地図の真ん中の4マス
+
+/* ---------- コンピューター役 ---------- */
+const near1 = (g, s) => ({x: clamp(Math.round(g.x + (rnd() - .5) * s), 0, 9), y: clamp(Math.round(g.y + (rnd() - .5) * s), 0, 9)});
+function botPlace1(b){
+  if (b.type === "center") return {x: clamp(Math.round(4.5 + (rnd() - .5) * 2.4), 0, 9), y: clamp(Math.round(4.5 + (rnd() - .5) * 2.4), 0, 9)};
+  if (b.type === "prod") return near1(prodOf(b).home, 2.4);
+  return {x: Math.floor(rnd() * 10), y: Math.floor(rnd() * 10)};
+}
+function botRound2(){
+  const wt = g => Math.pow(g.n, 2), wsum = SEG.reduce((t, g) => t + wt(g), 0);
+  const sizePick = () => { let r = rnd() * wsum; for (const g of SEG){ r -= wt(g); if (r <= 0) return g; } return SEG[0]; };   // 人数の多いセグメントほど選びやすい
+  S.players.filter(p => p.bot).forEach(b => {
+    // 狙うセグメント：3割は今の位置にいちばん近いもの、6割は人数の多いものほど選びやすい、残りはでたらめ
+    const r = rnd(), tgt = rnd() < .2 + b.skill * .4 ? segOf(b.prod) : r < .3 ? nearestSeg(b.p1) : r < .9 ? sizePick() : pick(SEG), B = BRIEF[tgt.id], good = b.skill;   // 商品に合うセグメントを狙う会社も多い
+    b.p2 = dist(b.p1, tgt) > R - .5 || rnd() < .4 ? near1(tgt, 2.0) : {...b.p1};
+    let promise;
+    if (rnd() < .55 + good * .4){ const r2 = rnd(); promise = r2 < .6 ? B.needs[0].id : r2 < .85 ? B.needs[1].id : B.needs[2].id; }   // 人数の多い理由ほど選ばれやすい
+    else promise = pick(B.bad).id;   // ×の約束
+    const type = rnd() < .3 + good * .6 ? tgt.type : pick(TYPES).id;
+    const exact = B.copies.find(c => c.p === promise && c.type === type), samep = B.copies.filter(c => c.p === promise);
+    let copy = exact && rnd() < .4 + good * .5 ? exact.id : samep.length && rnd() < .6 ? pick(samep).id : pick(B.copies).id;
+    if (falseUsp(b, copyOf(copy)) && rnd() < .3 + good * .6){ const alt = B.copies.filter(c => c.p === copyOf(copy).p && !falseUsp(b, c)); if (alt.length) copy = pick(alt).id; }   // 商品にない特徴は言わない
+    b.brief = {target: tgt.id, promise, type, copy};
+  });
+}
+function botRound3(){
+  S.players.filter(p => p.bot).forEach(b => {
+    const g = segOf(b.brief.target), a = {}; MEDIA.forEach(m => a[m.id] = 0);
+    const r = rnd();
+    if (r < .2 + b.skill * .5){ Object.assign(a, smartAlloc(g)); }
+    else if (r < .8){ MEDIA.forEach(m => a[m.id] = 2); }
+    else a[pick(MEDIA).id] = 10;
+    b.alloc = a;
+    const r2 = rnd(); b.imc = r2 < .3 + b.skill * .4 ? "adapt" : r2 < .85 ? "same" : "diff";
+  });
+}
+
+/* もしも：ある商品の選び方だけを変えたら、何人になったか（ほかの商品はそのまま） */
+function whatIf(p, round, change){
+  const saved = {brief: p.brief, alloc: p.alloc, p2: p.p2, imc: p.imc};
+  change(p); const v = compute(round).per[p.id];
+  p.brief = saved.brief; p.alloc = saved.alloc; p.p2 = saved.p2; p.imc = saved.imc;
+  return v;
+}
+function bestCopyFor(segId, promise, p){   // その約束で、いちばん響くコピー（商品にない特徴を言うものは除く）
+  const g = segOf(segId), ok = BRIEF[segId].copies.filter(c => c.p === promise && !(p && falseUsp(p, c)));
+  return ok.sort((x, y) => typeLevel(g, y.type) - typeLevel(g, x.type))[0] || BRIEF[segId].copies.find(c => c.p === promise);
+}
+function smartAlloc(g){ const a = {}; MEDIA.forEach(m => a[m.id] = 0); const good = MEDIA.filter(m => g.media[m.id] >= .8).sort((x, y) => g.media[y.id] - g.media[x.id]); good.forEach((m, i) => a[m.id] = Math.floor(BUDGET / good.length) + (i < BUDGET % good.length ? 1 : 0)); return a; }   // よく見る（◎・○）メディアに、ほぼ等分
+window.__T = {prodFit, falseUsp, PROD, typeLevel, shownPromise, compute: r => compute(r), whatIf, smartAlloc, bestCopyFor, botPlace1, botRound2, botRound3, mediaFit, creative};
+
+/* ---------- 地図を描く ---------- */
+function drawMap(cv, opt){
+  const W = 640, H = 640, padL = 52, padB = 50, padT = 14, cell = (W - padL - 14) / 10;
+  cv.width = W; cv.height = H;
+  const d = cv.getContext("2d");
+  d.clearRect(0, 0, W, H); d.fillStyle = "#fff"; d.fillRect(0, 0, W, H);
+  const X = x => padL + (x + .5) * cell, Y = y => padT + (9.5 - y) * cell, gB = padT + 10 * cell;
+  const keepIn = (t, x) => { const w = d.measureText(t).width / 2; return clamp(x, padL + w + 2, padL + 10 * cell - w - 2); };
+  // マス
+  d.strokeStyle = "#E6EBF1"; d.lineWidth = 1;
+  for (let i = 0; i <= 10; i++){ d.beginPath(); d.moveTo(padL + i * cell, gB); d.lineTo(padL + i * cell, padT); d.stroke(); d.beginPath(); d.moveTo(padL, padT + i * cell); d.lineTo(padL + 10 * cell, padT + i * cell); d.stroke(); }
+  // 軸（スマホでも読める大きさ。縦の軸は縦書き）
+  d.fillStyle = "#1B2838"; d.font = "bold 24px sans-serif"; d.textAlign = "left"; d.textBaseline = "middle";
+  d.fillText("安い", padL, gB + 26); d.textAlign = "right"; d.fillText("高い", padL + 10 * cell, gB + 26);
+  d.textAlign = "center"; d.fillStyle = "#5A6473"; d.fillText("←　値段　→", padL + 5 * cell, gB + 26);
+  const tate = (t, x, y0) => [...t].forEach((c, i) => d.fillText(c, x, y0 + i * 25));
+  d.fillStyle = "#1B2838"; tate("特別な日", 24, padT + 16);
+  tate("ふだんのおやつ", 24, gB - 16 - 6 * 25);
+  d.fillStyle = "#5A6473"; d.fillText("↑", 24, padT + 16 + 4 * 25 + 8); d.fillText("↓", 24, gB - 16 - 7 * 25 - 2);
+  d.textBaseline = "alphabetic";
+  // お客さんのセグメント
+  if (opt.showSeg){
+    d.save(); d.beginPath(); d.rect(padL, padT, 10 * cell, 10 * cell); d.clip();
+    SEG.forEach(g => {
+      const r = R * cell, hl = opt.hl === g.id;
+      d.fillStyle = g.col + (hl ? "30" : "0F"); d.strokeStyle = g.col + (hl ? "CC" : "55"); d.setLineDash([6, 5]); d.lineWidth = hl ? 3 : 1.5;
+      d.beginPath(); d.arc(X(g.x), Y(g.y), r, 0, Math.PI * 2); d.fill(); d.stroke(); d.setLineDash([]);
+      const rr = 10 + Math.sqrt(g.n / 100) * 1.6;
+      d.fillStyle = g.col + "55"; d.beginPath(); d.arc(X(g.x), Y(g.y), rr, 0, Math.PI * 2); d.fill();
+      
+    });
+    d.restore();
+  }
+  // 商品
+  const key = opt.round >= 2 ? "p2" : "p1";
+  if (opt.showAll){
+    const stack = {};
+    S.players.forEach(p => {
+      const pos = p[key]; if (!pos || (p.id === 0 && !opt.noMe)) return;
+      const k = pos.x + "," + pos.y; const n = stack[k] = (stack[k] || 0) + 1;
+      const ang = n * 2.4, off = n > 1 ? Math.min(14, 4 + n * 1.5) : 0;
+      d.fillStyle = "#6B7684"; d.beginPath(); d.arc(X(pos.x) + Math.cos(ang) * off, Y(pos.y) + Math.sin(ang) * off, 6, 0, Math.PI * 2); d.fill();
+    });
+  }
+  // セグメントの名前（地図の中に収める。点より上に描く）
+  if (opt.showSeg){
+    d.font = "bold 17px sans-serif"; d.textAlign = "center";
+    SEG.forEach(g => { const lab = g.name + "（" + fmt(g.n) + "人）", rr = 10 + Math.sqrt(g.n / 100) * 1.6, x = keepIn(lab, X(g.x)); let y = Y(g.y) - rr - 8; if (y < padT + 18 || g.id === "E") y = Y(g.y) + rr + 22;   // 「話題の新作」は丸の下に出して、「毎日の…」と重ならないようにする
+      d.lineWidth = 5; d.strokeStyle = "#fff"; d.strokeText(lab, x, y); d.fillStyle = g.col; d.fillText(lab, x, y); });
+  }
+  if (opt.noMe) { cv.dataset.padL = padL; cv.dataset.padT = padT; cv.dataset.cell = cell; return; }
+  // ステップ1→ステップ2の矢印
+  if (opt.arrow && S.me.p1 && S.me.p2 && (S.me.p1.x !== S.me.p2.x || S.me.p1.y !== S.me.p2.y)){
+    const ax = X(S.me.p1.x), ay = Y(S.me.p1.y), bx = X(S.me.p2.x), by = Y(S.me.p2.y), an = Math.atan2(by - ay, bx - ax);
+    d.strokeStyle = "#C56A00"; d.lineWidth = 3; d.setLineDash([7, 5]); d.beginPath(); d.moveTo(ax, ay); d.lineTo(bx - Math.cos(an) * 14, by - Math.sin(an) * 14); d.stroke(); d.setLineDash([]);
+    d.fillStyle = "#C56A00"; d.beginPath(); d.moveTo(bx - Math.cos(an) * 12, by - Math.sin(an) * 12); d.lineTo(bx - Math.cos(an - .45) * 26, by - Math.sin(an - .45) * 26); d.lineTo(bx - Math.cos(an + .45) * 26, by - Math.sin(an + .45) * 26); d.fill();
+    d.strokeStyle = "#C56A00"; d.lineWidth = 2; d.beginPath(); d.arc(ax, ay, 9, 0, Math.PI * 2); d.stroke();
+  }
+  const mp = opt.pending || S.me[key];
+  if (mp){
+    d.fillStyle = "#C56A00"; d.strokeStyle = "#fff"; d.lineWidth = 3;
+    d.beginPath(); d.arc(X(mp.x), Y(mp.y), 12, 0, Math.PI * 2); d.fill(); d.stroke();
+    d.font = "bold 17px sans-serif"; d.textAlign = "center"; const tw0 = d.measureText("あなた").width, right = mp.x <= 6, ly = Y(mp.y) + 6, lx = right ? X(mp.x) + 16 + tw0 / 2 : X(mp.x) - 16 - tw0 / 2;   // 丸の横に出す（セグメント名と重なりにくい）
+    const tw = d.measureText("あなた").width; d.fillStyle = "rgba(255,255,255,.92)"; d.strokeStyle = "#C56A00"; d.lineWidth = 1.5;
+    d.beginPath(); d.rect(lx - tw / 2 - 5, ly - 17, tw + 10, 22); d.fill(); d.stroke();   // 白い札にして、セグメント名と重なっても読めるように
+    d.fillStyle = "#1B2838"; d.fillText("あなた", lx, ly);
+  }
+  // 社内の狙い（★。まとめでだけ出す。あなたの丸と重なるときは、少しずらす）
+  if (opt.prodStar && S.me && S.me.prod){
+    const h = prodOf(S.me).home, mp2 = S.me[key], same = mp2 && mp2.x === h.x && mp2.y === h.y, cx = X(h.x) + (same ? 15 : 0), cy = Y(h.y) - (same ? 15 : 0);
+    d.beginPath(); for (let i = 0; i < 10; i++){ const rr = i % 2 ? 6.5 : 15, an = -Math.PI / 2 + i * Math.PI / 5; d.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } d.closePath();
+    d.fillStyle = "#E0A800"; d.strokeStyle = "#fff"; d.lineWidth = 3; d.stroke(); d.fill();
+  }
+  cv.dataset.padL = padL; cv.dataset.padT = padT; cv.dataset.cell = cell;
+}
+
+function cellFromEvent(cv, ev){
+  const r = cv.getBoundingClientRect(), sx = cv.width / r.width;
+  const padL = +cv.dataset.padL, padT = +cv.dataset.padT, cell = +cv.dataset.cell;
+  const x = Math.floor(((ev.clientX - r.left) * sx - padL) / cell), y = 9 - Math.floor(((ev.clientY - r.top) * sx - padT) / cell);
+  if (x < 0 || x > 9 || y < 0 || y > 9) return null;
+  return {x, y};
+}
+
+/* ---------- 画面 ---------- */
+const STEPS = ["はじめに", "ステップ1：STP", "ステップ1の結果", "ステップ2：クリエイティブ", "ステップ2の結果", "ステップ3：メディアとIMC", "ステップ3の結果", "まとめ"];
+function steps(){ $("#steps").innerHTML = STEPS.map((s, i) => `<li class="${i < S.stage ? "done" : i === S.stage ? "now" : ""}">${i === S.stage ? `${i + 1}/${STEPS.length}　` : ""}${s}</li>`).join(""); }
+function render(){ steps(); clearInterval(S.timer); window.scrollTo(0, 0); gameBar(); if (S.view === "screen") return screen(); [intro, round1, result1, round2, result2, round3, result3, wrap][S.stage](); backNav(); }
+/* 戻るボタン
+   ・ステップ1〜3の画面で「これで決める」を押す前：ひとつ前の画面に戻れる（選んだものはそのまま。時間は進む）
+   ・決めたあと（結果の画面・まとめ）：前の画面を見直すだけ（決めたものは変えられない） */
+function backNav(){
+  const sec = document.querySelector("#app section.card"); if (!sec) return;
+  const rows = sec.querySelectorAll(".row"), row = rows[rows.length - 1];
+  if (S.viewFrom != null){   // 見直し中
+    sec.classList.add("viewonly");
+    ["#ok", "#go", "#again", "#back"].forEach(id => { const e = sec.querySelector(id); if (e) e.style.display = "none"; });
+    const ban = document.createElement("div"); ban.className = "viewban";
+    ban.innerHTML = `<b>見直し中</b>：決めたものは変えられません。${S.stage > 1 ? `<button class="btn" id="vback">← もっと前へ</button>` : ""}<button class="btn or" id="vret">今の画面に戻る</button>`;
+    sec.prepend(ban);
+    if ($("#vback")) $("#vback").onclick = () => viewTo(S.stage - 1);
+    $("#vret").onclick = () => { const to = S.viewFrom; restoreView(); S.stage = to; render(); };
+    return;
+  }
+  if (S.retTo != null && S.stage === S.retTo - 1){   // 決める前に戻ってきた画面：進むボタンで、元のステップへ
+    const go = $("#go"); if (go){ go.textContent = `${STEPS[S.retTo]}に戻る`; go.onclick = () => { S.stage = S.retTo; S.retTo = null; render(); }; }
+    return;
+  }
+  if (!row || S.stage === 0) return;
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = "← 戻る"; b.id = "back";
+  row.prepend(b);
+  b.onclick = () => { if ([1, 3, 5].includes(S.stage)){ S.retTo = S.stage; S.stage--; render(); } else viewTo(S.stage - 1); };
+}
+function viewTo(st){
+  if (S.viewFrom == null){ S.viewFrom = S.stage; S.saved = {sel: S.sel, t1: S.t1, brief: S.brief, alloc: S.alloc, imcSel: S.imcSel}; }
+  if (st === 1){ S.sel = S.me.p1; S.t1 = S.me.t1; }
+  if (st === 3){ S.sel = S.me.p2; S.brief = {...(S.me.brief || {})}; }
+  if (st === 5){ S.alloc = {...(S.me.alloc || {})}; MEDIA.forEach(m => S.alloc[m.id] = S.alloc[m.id] || 0); S.imcSel = S.me.imc; }
+  S.stage = st; render();
+}
+function restoreView(){ if (S.saved) Object.assign(S, S.saved); S.saved = null; S.viewFrom = null; }
+const GAME_SEC = +(new URLSearchParams(location.search).get("t")) || 600;   // ?t=秒 で試験用に短くできる
+function gameBar(){
+  const el = $("#gbar"); if (!el) return;
+  if ((S.stage === 0 && S.retTo == null) || S.stage === 7 || S.viewFrom != null){ el.style.display = "none"; return; }
+  el.style.display = "flex";
+  const m = Math.floor(Math.max(0, S.gameLeft) / 60), sec = Math.max(0, S.gameLeft) % 60;
+  el.innerHTML = `<span>ゲーム${S.game}　残り時間</span><b class="${S.gameLeft <= 60 ? "ngc" : ""}">${m}:${String(sec).padStart(2, "0")}</b><span class="note">${[1, 3, 5].includes(S.stage) ? "0になると、その時点で選んでいたものを使って、まとめへ進みます" : "結果を読んでいる間は、止まっています"}</span>`;
+}
+function startGameTimer(){
+  clearInterval(S.gtimer); S.gameLeft = GAME_SEC;
+  S.gtimer = setInterval(() => { if (![1, 3, 5].includes(S.stage) && S.retTo == null) return; S.gameLeft--; gameBar(); if (S.gameLeft <= 0){ clearInterval(S.gtimer); timeUp(); } }, 1000);
+}
+function timeUp(){
+  const st = S.retTo != null ? S.retTo : S.stage, auto = []; S.retTo = null;
+  if (st >= 6) return;   // ステップ3まで決めたあとは、時間切れにしない
+  if (st <= 1){ if (S.sel) S.me.p1 = S.sel; else { S.me.p1 = {x: 9, y: 0}; auto.push("商品をまだ置いていなかったので、どのセグメントにも近くない、地図の右下の角に置きました（お客さんは来ません）。"); }
+    S.me.t1 = S.t1 || null; S.players.filter(p => p.bot).forEach(b => b.p1 = botPlace1(b)); S.res[0] = compute(1); }
+  if (st <= 3){ S.me.p2 = (st === 3 && S.sel) ? S.sel : {...S.me.p1}; S.me.brief = st === 3 ? {...S.brief} : {};
+    if (st === 3 && S.brief.target && dist(S.me.p2, segOf(S.brief.target)) > R) auto.push("商品が、狙ったセグメントの範囲の外にあるまま、時間切れになりました。");
+    if (st < 3) auto.push("ステップ2まで進まなかったので、クリエイティブ・ブリーフは決まっていません。"); else if (!S.me.brief.target) auto.push("ステップ2で何も選んでいなかったので、クリエイティブ・ブリーフは決まっていません。"); else if (!(S.me.brief.promise && S.me.brief.type && S.me.brief.copy)) auto.push("選んでいたところまでを、クリエイティブ・ブリーフとして使いました。");
+    botRound2(); S.res[1] = compute(2); }
+  if (st <= 5){ S.me.alloc = st === 5 ? {...S.alloc} : null; S.me.imc = st === 5 ? S.imcSel || null : null;
+    if (st < 5) auto.push("ステップ3まで進まなかったので、広告費は分けていません。"); else { const u = MEDIA.reduce((t, m) => t + (S.me.alloc[m.id] || 0), 0); if (!u) auto.push("広告費を分けていなかったので、メディアは決まっていません。"); else if (u < BUDGET) auto.push("分けていたところまでの広告費を使いました。"); }
+    botRound3(); S.res[2] = compute(3); }
+  S.autoNotes = auto; S.timedOut = true; S.stage = 7; render();
+}
+document.querySelectorAll("#viewSw button").forEach(b => b.onclick = () => { S.view = b.dataset.v; document.querySelectorAll("#viewSw button").forEach(x => x.classList.toggle("on", x === b)); render(); });
+function countdown(sec){
+  S.left = sec; const t = $("#tm"); if (t) t.textContent = S.left;
+  S.timer = setInterval(() => { S.left--; const t = $("#tm"); if (t) t.textContent = Math.max(0, S.left); if (S.left <= 0) clearInterval(S.timer); }, 1000);
+}
+const avgOf = (ps, f) => ps.length ? ps.reduce((t, p) => t + f(p), 0) / ps.length : 0;
+const segName = id => q(segOf(id).name);
+const solo = true;   // 1人用の版（教室で全員が遊ぶ版では false）
+function prodBox(short){
+  const pr = prodOf(S.me);
+  if (short) return `<div class="research" style="border-left-color:#C59A00"><b>あなたの商品：${esc(pr.name)}</b><br>${esc(pr.feat)}<br><span class="note">商品にない特徴を言うと、うその広告になり、信用されずに選ばれにくくなります。</span></div>`;
+  return `<div class="research" style="border-left-color:#C59A00"><b>社内からの連絡：新商品「${esc(pr.name)}」</b><br>
+  <b>商品開発部より</b>：${esc(pr.dev)}<br>
+  <b>マーケティング部より</b>：${esc(pr.mkt)}<br>
+  <span class="note">この商品を、どこに出して、どう伝えるかは、宣伝担当のあなたに任されています。ただし、商品の中身に合わない値段や場面に出すと、お客さんに選ばれにくくなります。</span></div>`;
+}
+function rules(){
+  return `<ol class="rules">
+    <li><b>ステップ1（STP）</b>：市場の5つのセグメントを見て（セグメンテーション）、狙うセグメントを1つ決め（ターゲティング）、地図のマスを押して商品を置く（ポジショニング）。地図の横は<b>値段</b>、縦は<b>食べる場面</b>。</li>
+    <li><b>ステップ2（クリエイティブ）</b>：自分の結果を見て、必要なら狙いと位置を直す。クリエイティブ・ブリーフの中心（<b>だれに・何を約束するか</b>）を決め、制作チームの立場で<b>クリエイティブ戦略の型</b>と<b>広告のコピー</b>を選ぶ。</li>
+    <li><b>ステップ3（メディアとIMC）</b>：広告費<b>${BUDGET}</b>を、5つのメディアに分ける。最後に、メディアごとに言うことを変えるかを1つ選ぶ（IMC）。</li>
+  </ol>
+  <p style="margin:.3em 0"><b>セグメント</b>＝共通する特徴をもち、ほかのまとまりとはちがう、お客さんのまとまり（このゲームでは、食べる場面と求める良さで分け、どんな年代・性別の人が多いかも示しています）。お客さんは、<b>近くの商品</b>から選びます（セグメントの中心から3マス分の距離まで。この範囲は、地図に点線の円で示しています。範囲の外に置くと、そのセグメントからは0人）。中心に近い商品ほど選ばれやすく、近くに商品が多いと、お客さんを分け合います。</p>
+  <p class="note">1ゲームは<b>10分</b>（結果を読んでいる間は止まります）。時間が来ると、その時点で選んでいたものを使って、まとめに進みます。最後に、順位からA・B・Cの評価と、確認コードが出ます。</p>
+  <p class="note">セグメントは市場調査で分かっているので、はじめから地図に出ています。<b>ほかの会社の商品や結果は、ゲームの間は見えません</b>（現実でも、ライバルの計画は前もって分かりません）。まとめで、すべて見られます。</p>`;
+}
+function intro(){
+  $("#app").innerHTML = `<section class="card"><h2><small>第13回・総復習（1人用の版。ゲーム${S.game}）</small>新しいチョコ菓子を、どこに出して、どう伝えますか？</h2>
+  <p style="margin:.2em 0 .6em">あなたは、お菓子メーカーの<b>宣伝担当</b>です。あなたを入れて30社が、<b>同じ市場</b>に新しいチョコ菓子を出します（${solo ? "ほかの29社はコンピューターです" : "ほかの29社は、教室のみんなです"}）。あなたの手もとには、出す商品が1つ、ランダムに配られています（「社内からの連絡」の枠）。</p>
+  <div class="grid2"><div><canvas id="cv"></canvas></div><div>${prodBox()}${rules()}</div></div>
+  <div class="row"><button class="btn or" id="go">ステップ1へ</button></div></section>`;
+  drawMap($("#cv"), {showSeg: true});
+  $("#go").onclick = () => { S.stage = 1; startGameTimer(); render(); };
+}
+function segList(){
+  return SEG.map(g => ({v: g.id, h: `<span class="dot" style="background:${g.col}"></span><b>${esc(g.name)}</b><span class="note">（${fmt(g.n)}人）　${esc(g.demo)}</span>`}));
+}
+function round1(){
+  const t = S.t1;
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ1・STP（めやす 1分半）</small>狙うセグメントを決めて、地図に商品を置いてください</h2>
+  ${prodBox()}
+  <div class="grid2"><div class="mapwrap"><canvas id="cv"></canvas><p class="note">地図の横は値段、縦は食べる場面です。色の丸がセグメントの中心、点線の円が、そのセグメントのお客さんが「近い」と感じる範囲です。社内からの連絡を手がかりに、どこに置くかを考えてください。</p></div>
+  <div>
+  <p class="gh" style="margin-top:8px">① セグメンテーション：市場は、次の5つのセグメントに分かれています</p>${choice("t1", segList(), t, "② ターゲティング：狙うセグメントを1つ選ぶ")}
+  <p class="gh" style="margin-top:8px">③ ポジショニング：地図のマスを押して、商品を置く</p>
+  <p class="note">ほかの会社がどこに置くかは、ゲームの間は見えません。</p>
+  <div class="row"><button class="btn" id="ok" disabled>これで決める</button></div></div></div></section>`;
+  const cv = $("#cv"), ready = () => { $("#ok").disabled = !(S.t1 && S.sel); };
+  drawMap(cv, {showSeg: true, pending: S.sel});
+  cv.onclick = ev => { const c = cellFromEvent(cv, ev); if (!c) return; S.sel = c; drawMap(cv, {showSeg: true, pending: c}); ready(); };
+  document.querySelectorAll('.msg[data-g="t1"]').forEach(x => x.onclick = () => { S.t1 = x.dataset.v; document.querySelectorAll('.msg[data-g="t1"]').forEach(z => z.classList.toggle("sel", z === x)); ready(); });
+  ready();
+  $("#ok").onclick = () => { S.me.p1 = S.sel; S.me.t1 = S.t1; S.players.filter(p => p.bot).forEach(b => b.p1 = botPlace1(b)); S.res[0] = compute(1); S.stage = 2; S.sel = null; render(); };
+}
+function mySegTable(res, withVoice){   // ゲームの間：自分の取り分だけ（ほかの会社の数は出さない）
+  return `<table><tr><th>セグメント</th><th class="n">人数</th><th class="n">あなたの取り分</th></tr>` +
+    SEG.map(g => { const f = res.from[0].find(x => x.seg === g.id); return `<tr><td><span class="dot" style="background:${g.col}"></span>${esc(g.name)}${withVoice ? `<br><span class="note">${esc(g.demo)}。声：${q(g.voice)}</span>` : ""}</td><td class="n">${fmt(g.n)}</td><td class="n">${f ? fmt(f.v) + "人" : "―"}</td></tr>`; }).join("") +
+    `</table><p class="note" style="margin:.3em 0 0">「―」は、そのセグメントの「近い」範囲の外だったところです。ほかの会社がどこに置き、どれだけ取ったかは、まとめで見られます。</p>`;
+}
+function segTable(res, withVoice){
+  return `<table><tr><th>セグメント</th><th class="n">人数</th><th class="n">近くの商品</th><th class="n">1商品あたり（平均）</th></tr>` +
+    SEG.map(g => { const c = res.seg[g.id].count; return `<tr><td><span class="dot" style="background:${g.col}"></span>${esc(g.name)}${withVoice ? `<br><span class="note">${esc(g.demo)}。声：${q(g.voice)}</span>` : ""}</td><td class="n">${fmt(g.n)}</td><td class="n">${c}</td><td class="n">${c ? fmt(g.n / c) : "<b style='color:#B8372E'>商品なし</b>"}</td></tr>`; }).join("") +
+    `</table><p class="note" style="margin:.3em 0 0">平均です。${res.round === 1 ? "セグメントの中心に近い商品は平均より多く、遠い商品は少なくなります。" : "近くの商品の数と、この平均は、置き場所だけで決まります。実際の取り分は、中心からの近さに加えて、約束・コピー" + (res.round === 3 ? "・メディア" : "") + "でも変わります。"}範囲が重なる所の商品は、2つのセグメントで数えています。</p>`;
+}
+const tname = id => id ? typeOf(id).name : "未決定";
+const lvlTxt = (g, t) => typeLevel(g, t) === 2 ? `<b class="okc">いちばん響く型</b>` : typeLevel(g, t) === 1 ? `<b class="midc">ある程度響く型</b>（いちばん響くのは${q(typeOf(g.type).name)}）` : `<b class="ngc">あまり響かない型</b>（いちばん響くのは${q(typeOf(g.type).name)}${g.near.length ? `、ある程度響くのは${g.near.map(t => q(typeOf(t).name)).join("と")}` : ""}）`;
+const TYPE_WHY = {res: "いつ・どこで・何をしているかの場面があり、見た人が「あるある」と思う", emo: "見た人の気持ち（笑う・ほっとする・じんとくるなど）を、ひと言で動かそうとしている", sen: "味・香り・音・手ざわり・見た目など、五感に訴えている", sto: "登場人物がいて、葛藤と解決のある話になっている", usp: "ほかの商品にはない物理的な特徴（作り方・形・材料など）から、良さを言っている"};
+const sgn = v => (Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "−" : "±") + fmt(Math.abs(v));
+function splitLine(res){
+  const fr = res.from[0].filter(f => f.v >= 0.5).sort((a, b) => b.v - a.v);
+  if (!res.from[0].length) return `どのセグメントの「近い」範囲にも入っていなかったので、<b>0人</b>でした。`;
+  const pos = posOf(S.me, res.round);
+  return (fr.length ? fr : res.from[0]).map(f => { const g = segOf(f.seg), near = S.players.filter(p => dist(posOf(p, res.round), g) <= R);
+      const closer = near.filter(p => p.id !== 0 && dist(posOf(p, res.round), g) <= dist(pos, g) + 1e-9).length;
+      return `${segName(f.seg)}の${fmt(g.n)}人を<b>${f.count}商品</b>で分け合い、あなたの取り分は<b>${fmt(f.v)}人</b>（あなたと同じか、より中心に近いほかの商品：${closer}個。少ないほど有利）`; }).join("。") + "。";
+}
+// まとめで出す、自分の判断のふりかえり
+function review(){
+  const r1 = S.res[0], r2 = S.res[1], r3 = S.res[2], b = S.me.brief || {};
+  let h = `<div class="lesson"><h3>あなたの判断のふりかえり</h3>${(S.autoNotes || []).map(t => `<p class="ngc" style="margin:.2em 0">時間切れ：${t}</p>`).join("")}<ul>`;
+  const pr = prodOf(S.me), fitTxt = pos => { const d = dist(pos, pr.home), f = prodFit(S.me, pos); return d < .01 ? `社内の狙いどおりのマスに置きました` : `社内の狙いのマスから <b>${d.toFixed(1)}マス</b> 離れていて、商品と置き場所の合い方は、狙いどおりのときの <b>${Math.round(f * 100)}%</b>`; };
+  const prodSeg = segOf(pr.id);
+  let l1 = `<li><b>ステップ1（STP）</b>：${splitLine(r1)}<br>あなたの商品は${q(pr.name)}で、いちばん合うセグメントは${segName(prodSeg.id)}でした。商品開発部とマーケティング部の狙いは、地図の左（安い）から${pr.home.x + 1}マス目・下（ふだんのおやつ）から${pr.home.y + 1}マス目のあたりでした（まとめの地図の★）。このゲームでは、商品の中身と合わない値段や場面に置くほど、選ばれにくくなります（狙いの場所から、まっすぐの距離で1マス以内なら下がりません。それより離れると、1マスごとに10%ずつ下がります。いちばん下がっても、狙いどおりのときの35%は残ります）。<br>ステップ1の位置：${fitTxt(S.me.p1)}。`;
+  if (S.me.p2 && (S.me.p2.x !== S.me.p1.x || S.me.p2.y !== S.me.p1.y)) l1 += `<br>ステップ2で動かしたあとの位置：${fitTxt(S.me.p2)}。`;
+  if (b.target && b.target !== prodSeg.id) l1 += `<br>ステップ2で狙ったのは${segName(b.target)}で、商品に合うセグメント（${segName(prodSeg.id)}）とはちがいました。人数や競争の具合で、それが得になることもあります。`;
+  if (b.target){   // 置き場所のもしも：狙ったセグメントの中心近く・社内の狙いのマスに置いていたら
+    const g = segOf(b.target), cand = [];
+    for (const x of [Math.floor(g.x), Math.ceil(g.x)]) for (const y of [Math.floor(g.y), Math.ceil(g.y)]) cand.push({x, y});
+    cand.push({...pr.home});
+    // 比べるのは、狙ったセグメントから来たお客さんの数（ほかのセグメントの範囲にかかった分は、別に書く）
+    const got = pos => { const sv = S.me.p2; S.me.p2 = pos; const r = compute(3); S.me.p2 = sv; const f = r.from[0].find(x => x.seg === g.id); return {v: r.per[0], s: f ? f.v : 0}; };
+    const now = got(S.me.p2), tries = cand.map(c => ({c, ...got(c)})).sort((x, y) => y.s - x.s), bt = {...tries[0], v: tries[0].v};
+    bt.better = bt.s > now.s + Math.max(200, S.res[2].per[0] * .1) && bt.v > S.res[2].per[0] + Math.max(100, S.res[2].per[0] * .05);   // 合計も増えるときだけ「もしも」を出す
+    bt.segOnly = bt.s > now.s + Math.max(200, S.res[2].per[0] * .1) && !bt.better;
+    const isHome = bt.c.x === pr.home.x && bt.c.y === pr.home.y, nearG = dist(bt.c, g) <= 1;
+    const where = isHome && !nearG ? `社内の狙いの場所。あなたの商品に合う${segName(prodSeg.id)}のあたり` : isHome ? `社内の狙いの場所で、${segName(g.id)}の中心の近く` : `${segName(g.id)}の中心の近く`;
+    if (bt.segOnly) l1 += `<br>置き場所：${segName(g.id)}の中心の近くに動かすと、このセグメントから来るお客さんは ${fmt(now.s)}人 → ${fmt(bt.s)}人 に増えますが、今の場所で取れていたほかのセグメントのお客さんがいなくなるので、合計では ${fmt(S.res[2].per[0])}人 → ${fmt(bt.v)}人 になります。いくつかのセグメントの範囲が重なる所に置くと、合計は取りやすくなりますが、どのセグメントでも中心から遠い商品になります。`;
+    else if (!bt.better) l1 += `<br>置き場所：狙ったセグメントの中心の近くや、社内の狙いの場所に動かしても、人数はほとんど変わりませんでした。置き場所は、${b.target === prodSeg.id ? "ほぼよい場所でした" : "狙ったセグメントの中では、ほぼよい場所でした（ただし、商品に合うセグメントではありません）"}。`;
+    else l1 += `<br>もしも：ステップ2で、地図の左から${bt.c.x + 1}マス目・下から${bt.c.y + 1}マス目（${where}）に置いていたら、${segName(g.id)}から来るお客さんは <b>${fmt(now.s)}人 → ${fmt(bt.s)}人</b>（最後の合計は ${fmt(bt.v)}人）でした（ほかの判断と、ほかの会社の選び方はそのまま）。お客さんは、セグメントの中心に近い商品ほど、また商品の中身に合った場所の商品ほど選びやすく、同じセグメントの中でも、置き場所で取り分が大きく変わります。`;
+  }
+  if (b.target && b.target !== prodSeg.id){   // 商品に合うセグメントを狙っていたら
+    const B = BRIEF[prodSeg.id], tries = B.needs.map(n => whatIf(S.me, 3, p => { const nc = bestCopyFor(prodSeg.id, n.id, p); p.p2 = {...pr.home}; p.brief = {target: prodSeg.id, promise: n.id, type: nc.type, copy: nc.id}; p.alloc = smartAlloc(prodSeg); }));
+    const v = Math.max(...tries);
+    if (v > S.res[2].per[0] + .5) l1 += `<br>もしも：商品に合う${segName(prodSeg.id)}を狙い、社内の狙いの場所（まとめの地図の★）に置いて、そのセグメントに合う約束・コピー・メディアにしていたら、最後は <b>${fmt(v)}人</b>（${sgn(v - S.res[2].per[0])}人）でした（ほかの会社の選び方はそのまま）。`;
+  }
+  h += l1 + `</li>`;
+  if (!b.target){ h += `<li><b>ステップ2（クリエイティブ）</b>：${splitLine(r2)}<br><b class="ngc">狙うセグメントが決まっていませんでした。</b></li>`; }
+  else {
+    const g = segOf(b.target), c = creative(S.me, g), cp = b.copy ? copyOf(b.copy) : null, out = dist(S.me.p2, g) > R;
+    const sp = shownPromise(S.me), same = S.players.filter(p => p.brief && p.brief.target === g.id && shownPromise(p) === sp && dist(p.p2, g) <= R).length;
+    const items = [];
+    if (out) items.push(`<b class="ngc">商品が、狙った${segName(g.id)}の範囲の外にありました。そのため、下のブリーフとコピーは、人数には効いていません。</b>`);
+    else { const oth = round => S.players.filter(p => p.id !== 0 && dist(posOf(p, round), g) <= R).length, n1 = oth(1), n2 = oth(2); if (n2 < n1) items.push(`ステップ2で、${segName(g.id)}の近くにある、ほかの会社の商品は <b>${n1}個 → ${n2}個</b> に減りました。ほかの会社が別のセグメントへ移ったので、あなたの取り分が増えやすくなりました。`);
+      if (n2 > n1) items.push(`ステップ2で、${segName(g.id)}の近くにある、ほかの会社の商品は <b>${n1}個 → ${n2}個</b> に増えました。ほかの会社も、このセグメントに集まってきました。`); }
+    const cantKeep = pid => CLAIM.includes(pid) && !prodOf(S.me).has.includes(pid);
+    items.push(!b.promise ? `<b class="ngc">約束が決まっていませんでした。</b>` : `約束${q(promiseText(b.promise))}：${!c.pr ? `<b class="ngc">買う理由に当たらない</b>。ブリーフの約束がずれると、制作の方向がぶれて、コピーも効きにくくなります（このゲームでは4割減）` : cantKeep(b.promise) ? `<b class="ngc">買う理由には当たりますが、あなたの商品は、この約束を守れません</b>（商品が持っていない中身の約束です）` : `<b class="okc">買う理由に当たる</b>`}`);
+    items.push(!b.type ? `<b class="ngc">型が決まっていませんでした。</b>` : `あなたが選んだ型${q(tname(b.type))}：このセグメントでは${lvlTxt(g, b.type)}`);
+    if (cp){
+      const pSame = cp.p === b.promise, tSame = cp.type === b.type;
+      const rel = c.fu ? `<b class="ngc">商品にない特徴を言うコピーです</b>` : !b.promise || !b.type ? "" : pSame && tSame ? `<b class="okc">ブリーフの約束とも、選んだ型とも同じ</b>`
+        : !pSame && !tSame ? `<b class="ngc">ブリーフの約束とも、選んだ型ともちがう</b>（このコピーの約束は${q(promiseText(cp.p))}、型は${q(tname(cp.type))}）`
+        : !pSame ? `<b class="ngc">ブリーフの約束とちがう</b>（このコピーの約束は${q(promiseText(cp.p))}）`
+        : `約束は同じ。<b class="ngc">選んだ型とちがう</b>（このコピーの型は${q(tname(cp.type))}）`;
+      items.push(`コピー${q(cp.text)}：${rel}${rel ? "。" : ""}このコピーは、${TYPE_WHY[cp.type]}ので、型は${q(tname(cp.type))}です。このセグメントでは${lvlTxt(g, cp.type)}です。`);
+    } else items.push(`<b class="ngc">コピーが決まっていませんでした。</b>`);
+    if (!out && sp && BRIEF[g.id].needs.some(n => n.id === sp)) items.push(`あなたのコピーと同じ約束（${q(promiseText(sp))}）のコピーを出していた商品（${segName(g.id)}の範囲の中）：あなたを含めて<b>${same}個</b>。この理由で買うお客さんを、これらの商品で分け合いました。`);
+    if (c.fu) items.push(`<b class="ngc">このコピーは、あなたの商品（${esc(prodOf(S.me).name)}）にない特徴を言っています。</b>うその広告は信用されず、選ばれにくくなります（このゲームでは4割減。約束も信じてもらえないので、その理由で買うお客さんの取り合いにも入れません）。コピーで約束できるのは、商品が本当に持っている良さだけです（USPも、その商品が本当に持っている特徴から生まれる良さです）。`);
+    if (!out && !(c.cp && c.tyCopy && !c.fu)){
+      // 約束は、今のもの（買う理由に当たるなら）か、3つの買う理由のうちいちばん多くなるもの
+      // 基準は、お客さんが見るコピーの約束。コピーがなければ、3つの買う理由のうちいちばん多くなるもの
+      const isN = id => BRIEF[g.id].needs.some(n => n.id === id);
+      const keep = id => isN(id) && !cantKeep(id);   // 商品が守れる、買う理由に当たる約束だけをすすめる
+      let cands = [...new Set([b.promise && keep(b.promise) ? b.promise : null, cp && keep(cp.p) ? cp.p : null].filter(Boolean))];
+      if (!cands.length) cands = BRIEF[g.id].needs.map(n => n.id).filter(keep);
+      if (!cands.length) cands = BRIEF[g.id].needs.map(n => n.id);
+      const tries = cands.map(pr => ({pr, v: whatIf(S.me, 2, p => { const nc = bestCopyFor(g.id, pr, S.me); p.brief = {target: g.id, promise: pr, type: nc.type, copy: nc.id}; })}));
+      const best = tries.sort((x, y) => y.v - x.v)[0], nc = bestCopyFor(g.id, best.pr, S.me), ch = [];
+      if (b.promise !== best.pr) ch.push(`ブリーフの約束を${q(promiseText(best.pr))}にし`);
+      if (b.type !== nc.type) ch.push(`型を${q(typeOf(nc.type).name)}にし`);
+      if (!cp || cp.id !== nc.id) ch.push(`コピーを${q(nc.text)}にし`);
+      if (ch.length && best.v > r2.per[0] + .5) items.push(`もしも：${ch.join("、")}ていたら、ステップ2は <b>${fmt(best.v)}人</b>（${sgn(best.v - r2.per[0])}人）でした（ほかの会社の選び方はそのまま）。`);
+    }
+    h += `<li><b>ステップ2（クリエイティブ）</b>：${splitLine(r2)}<br>${items.join("<br>")}</li>`;
+  }
+  const g3 = b.target ? segOf(b.target) : null, m = g3 ? mediaFit(S.me, g3) : null;
+  let l3 = `<li><b>ステップ3（メディアとIMC）</b>：${splitLine(r3)}<br>`;
+  if (!S.me.alloc || !m || !m.used) l3 += `<b class="ngc">メディアに広告費を分けていませんでした。</b>`;
+  else {
+    l3 += `使った広告費のうち、${segName(g3.id)}がよく見るメディア（◎と○）に使った割合：<b>${Math.round(m.reach * 100)}%</b>。広告費を2以上入れたメディアの数：<b>${m.ch}つ</b>。`;
+    if (dist(S.me.p2, g3) > R) l3 += `<br><b class="ngc">商品が、狙ったセグメントの範囲の外にあるので、メディアは、狙ったセグメントには届いていません（実際に商品がある所のお客さんには効いています）。</b>`;
+    else {
+      if (m.ch <= 1) l3 += `<br>広告費を1つのメディアに集めたので、効き目が頭打ちになりました。`;
+      const v = whatIf(S.me, 3, p => p.alloc = smartAlloc(g3)), others = SEG.filter(x => x.id !== g3.id && dist(S.me.p2, x) <= R);
+      if (Math.abs(v - r3.per[0]) <= r3.per[0] * .05) l3 += `<br>あなたの分け方は、狙う人がよく見るメディア（◎と○）にほぼ等分するのと、ほぼ同じ効き目でした。`;
+      else if (v > r3.per[0]) l3 += `<br>もしも：狙う人がよく見るメディア（ステップ3の結果で見た◎と○）に、ほぼ等分していたら、<b>${fmt(v)}人</b>（${sgn(v - r3.per[0])}人）でした。`;
+      else if (v < r3.per[0] - .5 && others.length) l3 += `<br>あなたの分け方は、◎と○に等分するより ${fmt(r3.per[0] - v)}人多くなりました。商品が${others.map(x => segName(x.id)).join("と")}の範囲にも入っていて、そのお客さんがよく見るメディアにも効いたためです。`;
+    }
+  }
+  const imcTxt = {same: "すべてのメディアで同じコピーをそのまま使う", adapt: "約束は同じまま、見せ方を各メディアに合わせる", diff: "メディアごとに別の約束を言う"};
+  let l4 = `<li><b>ステップ3のIMCの判断</b>：`;
+  if (!S.me.imc) l4 += `<b class="ngc">選んでいませんでした。</b>（同じコピーをそのまま使ったものとして計算しました）`;
+  else {
+    l4 += `あなたは「${imcTxt[S.me.imc]}」を選びました。`;
+    if (S.me.imc === "adapt") l4 += (m && m.ch >= 2) ? `<b class="okc">いちばんよい判断です。</b>言うことの中心（約束）はそろえたまま、メディアごとに伝わりやすい形にしました。` : `考え方はいちばんよい判断です。ただ、広告費を2以上入れたメディアが1つ以下だったので、見せ方を合わせる効き目は出ませんでした。`;
+    else if (S.me.imc === "same") l4 += `悪くない判断です。「ひとつの声」はそろっています。ただ、テレビとSNSでは、伝わりやすい長さや見せ方がちがいます。約束は同じまま見せ方を合わせる方が、もっと効きます。`;
+    else l4 += `<b class="ngc">いちばん効きにくい判断です。</b>メディアごとに約束がちがうと、お客さんの中でブランドの「ひとつの声」がばらばらになります。`;
+    l4 += `<br><span class="note">教科書 第1章：IMCの考え方は、どのメディアでもブランドが「ひとつの声」で語ることです（p.10）。同時に、統一した声を保つことと、メディアや相手に合わせて伝え方を変えることの釣り合いが必要だ、とも書かれています（p.22）。このゲームでは、約束同じ・見せ方を合わせる＞同じコピーそのまま＞別の約束、としています。</span>`;
+  }
+  if (r3.per[0] < r2.per[0] - .5 || r3.rank[0] > r2.rank[0]) l3 += `<br>ステップ3では、${r3.per[0] < r2.per[0] - .5 ? `人数が ${fmt(r2.per[0])}人 → ${fmt(r3.per[0])}人 に減り、` : ""}${r3.rank[0] === r2.rank[0] ? `順位は ${r3.rank[0]}位のままでした。` : `順位が ${r2.rank[0]}位 → ${r3.rank[0]}位 になりました。`}${(() => { const own = [];
+    if (!m || !m.used) own.push("広告費を分けていなかった");
+    else { if (m.reach < .6) own.push("狙う人があまり見ないメディアに広告費を多く使った"); else if (m.reach < .8) own.push(`狙う人がよく見るメディア（◎と○）に使った割合が${Math.round(m.reach * 100)}%にとどまった`); if (m.ch <= 1) own.push("広告費を1つのメディアに集めて、効き目が頭打ちになった"); }
+    if (S.me.imc === "diff") own.push("メディアごとに別の約束を言った（IMCでいちばん効きにくい判断）");
+    return own.length ? `おもな原因は、あなたの判断です：${own.join("。")}。ステップ3では、ほかの会社も広告を出したので、その差がそのまま出ました。` : `ステップ3では、ほかの会社も広告を出しました。お客さんの取り合いは広告の量と出し方でも決まるので、あなたの分け方が悪くなくても、ほかの会社がそれ以上に伸びると、人数や順位が下がることがあります。`; })()}`;
+  h += l3 + `</li>` + l4 + `</li>`;
+  if (b.target){ const gT = segOf(b.target), order = SEG.slice().sort((x, y) => y.n - x.n), k = order.findIndex(x => x.id === gT.id) + 1, rk3 = r3.rank[0];
+    if (k >= 4 && rk3 > S.players.length / 3) h += `<li><b>セグメントの大きさ</b>：狙った${segName(gT.id)}は${fmt(gT.n)}人で、5つのセグメントの中で${k}番目の多さです。人数の少ないセグメントでは、判断が正しくても、人数の多いセグメントを狙った商品より順位が下がることがあります。このゲームでは、配られた商品によって有利・不利があります（次のゲームでは、別の商品が配られます）。</li>`; }
+  return h + `</ul></div>`;
+}
+function aimLine(){
+  if (!S.me.t1) return "";
+  const g = segOf(S.me.t1), inR = dist(S.me.p1, g) <= R;
+  return `<p class="${inR ? "note" : "ngc"}" style="margin:.2em 0">狙ったセグメント：${segName(g.id)}。商品は、その範囲の${inR ? "中に置けました" : "<b>外</b>でした（ステップ2で直せます）"}。</p>`;
+}
+function myLine(res){
+  const hist = S.res.slice(0, res.round - 1).map((r, i) => `ステップ${i + 1} ${fmt(r.per[0])}人（${r.rank[0]}位）`).join("　");
+  return `<div class="kpi"><div><span>買ってくれたお客さん</span><b class="big">${fmt(res.per[0])}</b> 人</div><div><span>順位（30社の中）</span><b class="big">${res.rank[0]}</b> / ${S.players.length}</div></div>${hist ? `<p class="note" style="margin:0">${hist}</p>` : ""}<p class="note" style="margin:.2em 0">なぜこの人数になったかは、最後のまとめで出ます。</p>`;
+}
+
+/* ----- ステップ1の結果 ----- */
+function lessons1(){
+  const r = S.res[0], ps = S.players, all = avgOf(ps, p => r.per[p.id]);
+  const cen = ps.filter(p => centerish(p.p1)), cenAvg = avgOf(cen, p => r.per[p.id]);
+  const top = r.order[0], tp = ps.find(p => p.id === top.id);
+  const empty = SEG.filter(g => r.seg[g.id].count === 0);
+  const crowd = SEG.slice().sort((a, b) => r.seg[a.id].count / a.n - r.seg[b.id].count / b.n);
+  const cenTxt = !cen.length ? "地図の真ん中の4マスに置いた商品は、ありませんでした。"
+    : `地図の真ん中の4マスに置いた商品は <b>${cen.length}個</b>、1つあたり平均 <b>${fmt(cenAvg)}人</b>（30商品の平均は ${fmt(all)}人）。` +
+      (cenAvg < all * 0.9 ? "真ん中から届くセグメントは1つか2つだけで、どのセグメントの中心からも遠いので、取り分が小さくなります。"
+       : cenAvg > all * 1.1 ? "今回は、真ん中が平均より多くなりました。ほかの会社の置き方しだいで、結果は変わります。" : "今回の真ん中は、ほぼ平均でした。");
+  return `<div class="lesson"><h3>ステップ1で起きたこと</h3><ul>
+  <li>${cenTxt}</li>
+  <li>いちばん多くのお客さんを集めたのは「${esc(tp.id === 0 && S.view !== "screen" ? "あなた" : tp.name)}」（${fmt(top.v)}人）。そのうちいちばん多く取ったセグメント：${(() => { const f = r.from[tp.id].slice().sort((a, b) => b.v - a.v)[0]; return `${segName(f.seg)}（${fmt(segOf(f.seg).n)}人を${f.count}商品で分け合い、${fmt(f.v)}人）`; })()}。</li>
+  ${empty.length ? `<li>近くに商品が1つもなかったセグメント：${empty.map(g => segName(g.id) + "（" + fmt(g.n) + "人）").join("、")}。お客さんがいるのに、だれも取りに行かなかった場所です。</li>`
+    : `<li>人数のわりに商品が少なかったセグメント：${segName(crowd[0].id)}（${fmt(crowd[0].n)}人に対して${r.seg[crowd[0].id].count}商品）。</li>`}
+  </ul><p style="margin:.4em 0 0">STPでは、市場をセグメントに分け（セグメンテーション）、どのセグメントを狙うかを決め（ターゲティング）、地図のどこに置くかを決めます（ポジショニング）。このゲームでは、セグメントはゲームが用意してあります。ステップ1で狙いを決めて置きました。ステップ2では、この結果を見て、狙いと位置を見直せます。</p>
+</div>`;
+}
+function result1(){
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ1の結果${solo ? "" : "（スクリーンにも映します）"}</small>あなたの商品に、どれだけお客さんが来たか</h2>
+  <div class="grid2"><div><canvas id="cv"></canvas><div class="legend"><span><span class="dot" style="background:#C56A00"></span>あなた</span><span>点線の円：そのセグメントのお客さんが「近い」と感じる範囲</span></div></div>
+  <div>${myLine(S.res[0])}${aimLine()}${mySegTable(S.res[0], true)}</div></div>
+  <div class="row"><button class="btn or" id="go">ステップ2へ</button></div></section>`;
+  drawMap($("#cv"), {showSeg: true, round: 1});
+  $("#go").onclick = () => { S.stage = 3; S.sel = {...S.me.p1}; S.brief = S.me.t1 ? {target: S.me.t1} : {}; render(); };
+}
+
+/* ----- ステップ2：クリエイティブ ----- */
+function choice(group, items, cur, label){
+  return `<div class="grp"><p class="gh">${label}</p>` + items.map(it => `<button class="msg ${cur === it.v ? "sel" : ""}" data-g="${group}" data-v="${it.v}">${it.h}</button>`).join("") + `</div>`;
+}
+function orderFor(segId){
+  S.order = S.order || {};
+  if (!S.order[segId]){ const B = BRIEF[segId]; S.order[segId] = {pr: shuffleUI([...B.needs, ...B.bad].map(x => x.id)), cp: shuffleUI(B.copies.map(c => c.id))}; }
+  return S.order[segId];
+}
+function round2(){
+  const b = S.brief;
+  const tgtBox = choice("target", SEG.map(g => ({v: g.id, h: `<span class="dot" style="background:${g.col}"></span>${esc(g.name)}<span class="note">（${fmt(g.n)}人）</span>`})), b.target, "① 狙うセグメント（ステップ1で選んだもの。全体の結果を見て、変えてもかまいません。このゲームでは1つ。本来は、1つ以上を選ぶこともできます）") + `<p class="note" style="margin:.2em 0 0">人数の多いセグメントほど、ほかの会社も狙ってきやすく、お客さんを分け合う商品が増えます（それでも人数が多いので、1商品あたりの人数が多くなることもあります）。</p>`;
+  let inner = `<p class="note">まず①でセグメントを決めると、そのセグメント向けの選択肢（②〜④）が出ます。</p>`;
+  if (b.target){
+    const g = segOf(b.target), B = BRIEF[g.id], o = orderFor(g.id);
+    const inRange = dist(S.sel, g) <= R;
+    inner = `<div class="research" style="border-left-color:${g.col}"><b style="color:${g.col}">${esc(g.name)}のお客さん</b><br>${esc(g.demo)}<br>
+      声：${q(g.voice)}<br>買う理由：${B.needs.map(n => `${esc(n.short)} <b>${Math.round(n.share * 10)}割</b>`).join("／")}</div>
+      ${inRange ? "" : `<p class="ngc" style="margin:.3em 0"><b>いまの商品の位置は、このセグメントの範囲の外です。</b>狙うセグメントと、商品の位置（ポジショニング）がずれています。地図のマスを押して、範囲の中に動かしてください（動かすまで「これで決める」は押せません）。</p>`}
+      ${choice("promise", o.pr.map((id, i) => ({v: "k" + i, h: esc(promiseText(id))})), b.promise ? "k" + o.pr.indexOf(b.promise) : null, "② 何を約束するか（キー・プロミス＝キャンペーンが約束する、いちばんの良さ）")}
+      <p class="note" style="margin:0">正解は1つではありません。買う理由に当たる約束はいくつかあり、当たらない約束（間違い）も混ざっています。ある理由で買うお客さんの多くは、その理由を約束した商品どうしで分け合います。その商品が中心に近いほど、多く取れます。同じ約束の商品が多いほど、1つあたりの取り分は薄まります。</p>
+      ${choice("type", TYPES.map(t => ({v: t.id, h: `<b>${esc(t.name)}</b><span class="note">：${esc(t.def)}</span>`})), b.type, "③ クリエイティブ戦略の型（表6.1の10のうち5つ）")}
+      <p class="note" style="margin:0">このゲームでの見分け方：共鳴は、いつ・どこで・何をしているかの場面があり、見た人が「あるある」と思う。感情は、場面の説明より、ひと言で見た人を笑わせたり、ほっとさせたり、じんとさせたりする。本来、型はキャンペーン全体の進め方です。このゲームでは、コピー1行にその型が表れているものとして扱います。</p>
+      ${prodBox(true)}
+      ${choice("copy", o.cp.map(id => ({v: id, h: esc(copyOf(id).text)})), b.copy, "④ 広告のコピー（1つ）")}
+      <p class="note">お客さんが目にするのはコピーだけです。お客さんは、コピーの約束とコピーの型に反応します。コピーがブリーフの約束・選んだ型とずれると、選ばれにくくなります。②と③の両方に合うコピーがないときは、どちらかを選び直してください。</p>`;
+  }
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ2・クリエイティブ（めやす 3分）</small>狙うセグメントを決めて、クリエイティブ・ブリーフをつくる</h2>
+  <div class="grid2"><div><canvas id="cv"></canvas><p class="note">商品の位置は、マスを押すと動かせます（そのままでもかまいません）。</p><details class="segs" ${innerWidth > 760 ? "open" : ""}><summary>ステップ1の結果の表を見る</summary>${segTable(S.res[0], false)}</details></div>
+  <div>${tgtBox}<div id="inner">${inner}</div>
+  ${b.target && dist(S.sel, segOf(b.target)) > R ? `<p class="ngc" style="margin:.4em 0 0"><b>商品が、狙ったセグメントの範囲の外です。</b>上の地図で、範囲の中に動かしてください。</p>` : ""}
+  <div class="row"><button class="btn" id="ok" disabled>これで決める</button></div></div></div></section>`;
+  const cv = $("#cv"), redraw = () => drawMap(cv, {showSeg: true, round: 1, pending: S.sel, hl: b.target});
+  redraw();
+  cv.onclick = ev => { const c = cellFromEvent(cv, ev); if (!c) return; S.sel = c; const y = window.scrollY; render2keep(y); };
+  const ready = () => { $("#ok").disabled = !(b.target && b.promise && b.type && b.copy && dist(S.sel, segOf(b.target)) <= R); };
+  document.querySelectorAll(".msg").forEach(x => x.onclick = () => {
+    const g = x.dataset.g, y = window.scrollY;
+    if (g === "target"){ if (b.target !== x.dataset.v){ S.brief = {target: x.dataset.v}; } return render2keep(y); }
+    b[g] = g === "promise" ? orderFor(b.target).pr[+x.dataset.v.slice(1)] : x.dataset.v;   // 約束の値は並び順の番号（×の約束が値から分からないように）
+    document.querySelectorAll(`.msg[data-g="${g}"]`).forEach(z => z.classList.toggle("sel", z === x)); ready();
+  });
+  ready();
+  $("#ok").onclick = () => { S.me.p2 = S.sel; S.me.brief = {...S.brief}; botRound2(); S.res[1] = compute(2); S.stage = 4; render(); };
+}
+function render2keep(y){ round2(); backNav(); window.scrollTo(0, y); }
+function lessons2(){
+  const r = S.res[1], ps = S.players.filter(p => p.brief && p.brief.target && p.brief.copy && dist(p.p2, segOf(p.brief.target)) <= R);
+  const gainAvg = (list, change) => avgOf(list, p => whatIf(p, 2, change) - r.per[p.id]);
+  const isNeed = (sg, id) => BRIEF[sg].needs.some(n => n.id === id);
+  // 約束の取り合い：お客さんに見える約束（コピーの約束）で数える
+  const cnt = {}; ps.forEach(p => { const sp = shownPromise(p); if (sp) cnt[sp] = (cnt[sp] || 0) + 1; });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const lines = [];
+  if (top && top[1] >= 2){
+    const sg = top[0][0], need = BRIEF[sg].needs.find(n => n.id === top[0]);
+    const alt = BRIEF[sg].needs.filter(n => n.id !== top[0]).sort((a, b) => b.share / ((cnt[b.id] || 0) + 1) - a.share / ((cnt[a.id] || 0) + 1))[0];
+    // 比べるのは、ブリーフの約束とコピーの約束がそろっていて、変更先にも同じ型のコピーがある商品だけ（約束だけを変える）
+    const crowded = ps.filter(p => shownPromise(p) === top[0] && p.brief.promise === top[0] && BRIEF[sg].copies.some(c => c.p === alt.id && c.type === copyOf(p.brief.copy).type));
+    if (crowded.length && top[1] > (cnt[alt.id] || 0)){
+      const g = gainAvg(crowded, p => { const oc = copyOf(p.brief.copy), nc = BRIEF[sg].copies.find(c => c.p === alt.id && c.type === oc.type); p.brief = {...p.brief, promise: alt.id, copy: nc.id}; });
+      lines.push(`<li>いちばん多くの商品が言っていた約束：${segName(sg)}の${q(need.text)}（このセグメントのお客さんの${Math.round(need.share * 10)}割が買う理由。<b>${top[1]}商品</b>）。これらのうち${crowded.length}商品について、1つずつ（ほかの商品はそのまま）、型はそのままで、約束（ブリーフとコピー）だけを${q(alt.text)}（${Math.round(alt.share * 10)}割。言っていた商品は${cnt[alt.id] || 0}個）に変えていたら、1つあたり平均 <b>${sgn(g)}人</b>でした。` +
+        (g >= 0 ? `同じ約束の商品が多いと、取り分が薄まります。` : need.share > alt.share ? `混んでいても、買う人の多い理由のほうが多く取れたことになります。空いている所が、いつも得とは限りません。` : `変更先の約束を言っていた商品のコピーのほうが、響いていたなどのためと考えられます。`) + `</li>`);
+    }
+  }
+  const wrongType = ps.filter(p => typeLevel(segOf(p.brief.target), copyOf(p.brief.copy).type) === 0 && BRIEF[p.brief.target].copies.some(c => c.p === copyOf(p.brief.copy).p && c.type === segOf(p.brief.target).type && !falseUsp(p, c)));
+  const fus = ps.filter(p => falseUsp(p, copyOf(p.brief.copy)));
+  if (fus.length) lines.push(`<li>商品にない特徴を言うコピーを出した商品：${fus.length}個。うその広告は信用されず、選ばれにくくなります。</li>`);
+  if (wrongType.length) lines.push(`<li>コピーの型が、セグメントに<b>あまり響かない型</b>だった商品：${wrongType.length}個。約束はそのままで、コピーと選んだ型を、いちばん響く型にそろえていれば、1つあたり平均 <b>${sgn(gainAvg(wrongType, p => { const g = segOf(p.brief.target), oc = copyOf(p.brief.copy); p.brief = {...p.brief, type: g.type, copy: (BRIEF[g.id].copies.find(c => c.p === oc.p && c.type === g.type && !falseUsp(p, c)) || oc).id}; }))}人</b>でした。</li>`);
+  const badProm = ps.filter(p => !isNeed(p.brief.target, p.brief.promise));
+  if (badProm.length) lines.push(`<li>ブリーフで、買う理由に当たらない約束を選んだ商品：${badProm.length}個。ブリーフで買う理由に当たる約束（そのコピーと同じ約束）を決めていれば、1つあたり平均 <b>${sgn(gainAvg(badProm, p => p.brief = {...p.brief, promise: copyOf(p.brief.copy).p}))}人</b>でした。</li>`);
+  const pDiff = ps.filter(p => creative(p, segOf(p.brief.target)).pDiff), tDiff = ps.filter(p => creative(p, segOf(p.brief.target)).tDiff);
+  if (pDiff.length || tDiff.length) lines.push(`<li>コピーがブリーフと合っていなかった商品：約束がちがう ${pDiff.length}個、型だけちがう ${tDiff.length}個。</li>`);
+  return `<div class="lesson"><h3>ステップ2で起きたこと</h3><p class="note" style="margin:0">狙ったセグメントの範囲の中に置いた商品（${ps.length}個）について、1つずつ、選び方を変えたら何人だったかを計算しました（ほかの商品はそのまま）。</p><ul>${lines.join("")}</ul>
+  <p style="margin:.4em 0 0">このゲームでの設定（いちばん響く型。かっこの中は、ある程度響く型）：${SEG.map(g => `${segName(g.id)}＝<b>${esc(typeOf(g.type).name)}</b>（${g.near.map(t => typeOf(t).name).join("・")}）`).join("、")}。ストーリーテリングは物語で、共鳴は思い出や経験を呼び起こすことで、感覚は五感を通して、それぞれ感情にも働きかけます（第6章 p.174）。そのため、近い型には、ある程度の効き目があるとしました。新作の「USPと感覚」は、商品の新しさを伝える点で近いとした、このゲームでの設定です。</p><p class="note" style="margin:.3em 0 0">教科書では、型は、広告の目的と市場の状況（商品の違いがはっきりしているか、新しく参入するのか、など）に合わせて選ぶものとされています（表6.1と本文 pp.173–174）。このゲームでは単純にするため、セグメントごとに響く型を決めています。</p></div>`;
+}
+function result2(){
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ2の結果${solo ? "" : "（スクリーンにも映します）"}</small>クリエイティブで、どう変わったか</h2>
+  <div class="grid2"><div><canvas id="cv"></canvas>${S.me.p1.x !== S.me.p2.x || S.me.p1.y !== S.me.p2.y ? `<div class="legend"><span>点線の矢印：ステップ1 → ステップ2のあなたの動き</span></div>` : ""}</div>
+  <div>${myLine(S.res[1])}${S.me.brief.copy ? `<p style="margin:.4em 0"><b>あなたのコピー</b>：${q(copyOf(S.me.brief.copy).text)}</p>` : ""}${mySegTable(S.res[1])}</div></div>
+  <div class="row"><button class="btn or" id="go">ステップ3へ</button></div></section>`;
+  drawMap($("#cv"), {showSeg: true, round: 2, arrow: true});
+  $("#go").onclick = () => { S.stage = 5; S.alloc = {}; MEDIA.forEach(m => S.alloc[m.id] = 0); render(); };
+}
+
+/* ----- ステップ3：メディアとIMC ----- */
+const habit = v => v >= 1 ? "◎" : v >= .8 ? "○" : v >= .4 ? "△" : "";
+function mediaTable(hl){
+  return `<table class="mt"><tr><th>メディア</th>${SEG.map(g => `<th class="c ${g.id === hl ? "hl" : ""}">${esc(g.short)}</th>`).join("")}</tr>` +
+    MEDIA.map(m => `<tr><td>${esc(m.name)}<br><span class="note">${esc(m.sub)}</span></td>${SEG.map(g => `<td class="c ${g.id === hl ? "hl" : ""}">${habit(g.media[m.id])}</td>`).join("")}</tr>`).join("") +
+    `</table><p class="note" style="margin:.3em 0 0">◎とてもよく見る　○よく見る　△ときどき見る　空欄：ほとんど見ない（このゲームでの設定）。アーンド（報道・口コミ）とシェアード（SNSでの共有）は、このゲームでは扱っていません。</p>`;
+}
+function round3(){
+  const a = S.alloc, used = () => MEDIA.reduce((s, m) => s + a[m.id], 0);
+  const g = segOf(S.me.brief.target || nearestSeg(S.me.p2).id);
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3・メディアとIMC（めやす 2分）</small>広告費 ${BUDGET} を、メディアに分けてください</h2>
+  <p style="margin:.2em 0 .6em">あなたのコピー${q(copyOf(S.me.brief.copy).text)}を、どこで見せますか。狙い：${segName(g.id)}。${esc(g.demo)}</p>
+  <div class="grid2"><div>${MEDIA.map(m => `<div class="alloc"><span>${esc(m.name)}<br><span class="note">${esc(m.sub)}</span></span><button class="pm" data-m="${m.id}" data-d="-1">−</button><b id="a_${m.id}">${a[m.id]}</b><button class="pm" data-m="${m.id}" data-d="1">＋</button></div>`).join("")}
+</div>
+  <div>
+  <p>残りの広告費：<b class="big" id="left">${BUDGET - used()}</b></p>
+  <p class="note">狙う人があまり見ないメディアは効きにくく、1つのメディアに集めすぎると、効き目が頭打ちになります。</p>
+  ${choice("imc", IMC.map(x => ({v: x.id, h: esc(x.text)})), S.imcSel, "メディアごとに、言うことを変えますか？（IMC）")}
+  
+  <div class="row"><button class="btn" id="ok" disabled>これで決める</button></div></div></div></section>`;
+  const upd = () => { MEDIA.forEach(m => $("#a_" + m.id).textContent = a[m.id]); $("#left").textContent = BUDGET - used(); $("#ok").disabled = used() !== BUDGET || !S.imcSel; };
+  document.querySelectorAll('.msg[data-g="imc"]').forEach(x => x.onclick = () => { S.imcSel = x.dataset.v; document.querySelectorAll('.msg[data-g="imc"]').forEach(z => z.classList.toggle("sel", z === x)); upd(); });
+  document.querySelectorAll(".pm").forEach(x => x.onclick = () => { const m = x.dataset.m, d = +x.dataset.d; if (d > 0 && used() >= BUDGET) return; a[m] = clamp(a[m] + d, 0, BUDGET); upd(); });
+  upd();
+  $("#ok").onclick = () => { clearInterval(S.gtimer); S.me.alloc = {...a}; S.me.imc = S.imcSel; botRound3(); S.res[2] = compute(3); S.stage = 6; render(); };
+}
+function lessons3(){
+  const r = S.res[2], ps = S.players.filter(p => p.brief && p.brief.target && p.alloc && dist(p.p2, segOf(p.brief.target)) <= R);
+  const gainAvg = list => avgOf(list, p => whatIf(p, 3, x => x.alloc = smartAlloc(segOf(x.brief.target))) - r.per[p.id]);
+  const one = ps.filter(p => mediaFit(p, segOf(p.brief.target)).ch <= 1);
+  const low = ps.filter(p => mediaFit(p, segOf(p.brief.target)).reach < .6);
+  const lines = [];
+  if (one.length) lines.push(`<li>広告費を2以上入れたメディアが<b>1つ以下</b>だった商品：${one.length}個。狙う人がよく見るメディア（◎と○）に、ほぼ等分していれば、1つあたり平均 <b>${sgn(gainAvg(one))}人</b>でした。</li>`);
+  if (low.length) lines.push(`<li>広告費のうち、狙う人がよく見るメディアに使えた度合いが<b>6割未満</b>だった商品：${low.length}個。上と同じく、◎と○に分けていれば、1つあたり平均 <b>${sgn(gainAvg(low))}人</b>でした。</li>`);
+  const diff = ps.filter(p => p.imc === "diff"), same = ps.filter(p => p.imc === "same" && mediaFit(p, segOf(p.brief.target)).ch >= 2);
+  if (diff.length) lines.push(`<li>メディアごとに<b>別の約束</b>を言った商品：${diff.length}個。約束は同じまま見せ方を合わせていれば、1つあたり平均 <b>${sgn(avgOf(diff, p => whatIf(p, 3, x => x.imc = "adapt") - r.per[p.id]))}人</b>でした。お客さんが、メディアごとにちがうことを聞くと、ブランドの「ひとつの声」が崩れます。</li>`);
+  if (same.length) lines.push(`<li>2つ以上のメディアで、<b>同じコピーをそのまま</b>使った商品：${same.length}個。約束は同じまま見せ方を各メディアに合わせていれば、1つあたり平均 <b>${sgn(avgOf(same, p => whatIf(p, 3, x => x.imc = "adapt") - r.per[p.id]))}人</b>でした。</li>`);
+  if (!lines.length) lines.push(`<li>今回は、ほとんどの商品が、狙う人のよく見るメディアに、広告費を分けていました。</li>`);
+  return `<div class="lesson"><h3>ステップ3で起きたこと</h3><p class="note" style="margin:0 0 .3em">ほかの会社も広告を出したので、お客さんの取り合いは強くなります。ステップ2より人数が減っても、あなたの分け方がまちがいとは限りません。比べるのは、下の「もしも」です。</p><p class="note" style="margin:0">狙ったセグメントの範囲の中に置いた商品について、メディアの分け方だけを変えたら何人だったかを計算しました（ほかの商品はそのまま）。</p><ul>${lines.join("")}</ul>
+  <p style="margin:.4em 0 0">教科書は、そのセグメントの人がどのメディアをよく使うかを知ることが、メディア計画に役立つと書いています（第4章）。また、3つ以上のメディアを組み合わせたキャンペーンは、1つだけのものより売上が23%多かった、というニールセンの調査も紹介しています（第1章）。</p></div>`;
+}
+function result3(){
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3の結果${solo ? "" : "（スクリーンにも映します）"}</small>メディアとIMCで、どう変わったか</h2>
+  <div class="grid2"><div><canvas id="cv"></canvas></div>
+  <div>${myLine(S.res[2])}${mySegTable(S.res[2])}</div></div><div class="lesson"><h3>答え合わせ：セグメントごとの、よく見るメディア</h3>${mediaTable(S.me.brief.target)}<p class="note" style="margin:.3em 0 0">中心にいる人（このゲームでの設定）：${SEG.map(g => `${esc(g.short)}＝${esc(g.demo.replace(/が中心.*$/, ""))}`).join("、")}。総務省の調査（令和7年度、2026年6月公表）で、楽しみを得る手段として「重要」と答えた人の割合がいちばん高いメディアは、10代〜40代では「インターネット」、50代〜70代では「テレビ」でした（50代は、テレビとインターネットの差が小さい）。年代と性別は、このゲームのための設定です。教科書は、人口統計だけでは「なぜ買うか」は分からないと注意しています（第4章 p.106）。</p></div>
+  <div class="row"><button class="btn or" id="go">まとめへ</button></div></section>`;
+  drawMap($("#cv"), {showSeg: true, round: 2});
+  $("#go").onclick = () => { S.stage = 7; render(); };
+}
+
+/* ----- まとめ ----- */
+function rankRows(res, n, withMe){
+  const rows = res.order.slice(0, n).map(o => o.id);
+  if (withMe && !rows.includes(0)) rows.push(0);
+  return rows.map(id => { const p = S.players.find(x => x.id === id), tg = p.brief && p.brief.target ? segOf(p.brief.target).name : "（未決定）";
+    return `<tr class="${id === 0 && withMe ? "me" : ""}"><td>${res.rank[id]}</td><td>${esc(id === 0 && withMe ? "あなた" : p.name)}</td><td>${esc(tg)}</td><td>${p.brief && p.brief.copy ? esc(copyOf(p.brief.copy).text) : "（未決定）"}</td><td class="n">${fmt(res.per[id])}</td></tr>`; }).join("");
+}
+function wrapLessons(){
+  return `<div class="lesson"><h3>復習につなげる</h3><p class="note" style="margin:0">用語：STP＝セグメンテーション・ターゲティング・ポジショニング。IMC＝統合型マーケティング・コミュニケーション。USP＝Unique Selling Proposition（独自の売りの提案）。PESO＝ペイド（有料）・アーンド（報道・口コミ）・シェアード（SNSでの共有）・オウンド（自社）。</p><ul>
+  <li><b>STP</b>：本来は、市場を分け（セグメンテーション）→狙う相手を決め（ターゲティング）→相手の頭の中で、ほかの商品とどうちがう位置を占めるかを決めます（ポジショニング）。このゲームでは、ステップ1で、5つのセグメントを見て、狙いを決め、地図に置きました。ステップ2では、自分の結果を見て、狙いと位置を見直せました。真ん中は一見どのお客さんにも近そうですが、届くセグメントは少なく、どのセグメントの中心からも遠いので、取り分が小さくなりがちです。</li>
+  <li><b>クリエイティブ</b>（ステップ2）：クリエイティブ・ブリーフで「だれに・何を約束するか（キー・プロミス）」を決め、それをもとに型とコピーを選びました。ブリーフは答えではなく、解くべき問題を示す文書です（第5章）。お客さんが目にするのはコピーなので、コピーがブリーフとずれると、考えたことが届かず、選ばれにくくなります。ブリーフには、ほかに目的・障壁・行動の呼びかけ（CTA）なども入ります。約束を信じてもらう根拠（サポート・ポイント）も必要です。</li>
+  <li><b>4P</b>：配られた商品（食感・包装・日持ちなど）は Product です。商品が先に決まっていると、それに合う値段（Price）と食べる場面、狙う相手を選ぶことになります。社内の狙いから離れた値段や場面に置くと選ばれにくくなるのは、商品とほかのPの組み合わせが合っていないためです。横軸の値段は Price。コピーとメディア、売り場のPOPは Promotion。どの店で売るか（Place）は、このゲームでは扱っていません。</li>
+  <li><b>IMC</b>（ステップ2と3）：狙う相手と約束に、コピーもメディアの選び方もそろえると強い。IMCは、すべての接点が、意図したポジションを支えるようにすることです（第1章）。ずれた所があると、その分だけ選ばれにくくなります。</li>
+  </ul><p class="note" style="margin:.3em 0 0">セグメントの声と買う理由、型の響き方、メディアの見られ方は、このゲームのために作った設定です。現実の市場では、調査で確かめます。</p></div>`;
+}
+function gradeOf(rank, n){ return rank <= Math.ceil(n / 3) ? "A" : rank <= Math.ceil(n * 2 / 3) ? "B" : "C"; }
+function hash4(str){ let h = 2166136261; for (const ch of str){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return (h % 1679616).toString(36).toUpperCase().padStart(4, "0"); }
+function wrap(){
+  const res = S.res[2], rk = res.rank[0], n = S.players.length, gr = gradeOf(rk, n), v = Math.round(res.per[0]);
+  if (!S.logged){ S.games.push({game: S.game, grade: gr, rank: rk, v}); S.logged = true; }
+  const code = `M13-${S.game}${gr}-${rk}-${hash4("m13|" + S.game + "|" + gr + "|" + rk + "|" + v + "|" + S.seed0)}`;
+  $("#app").innerHTML = `<section class="card"><h2><small>まとめ（ゲーム${S.game}）</small>最終順位と、このゲームで試されていたこと</h2>
+  ${S.timedOut ? `<p class="ngc"><b>時間切れ：その時点で選んでいたものを使って、結果を出しました。</b></p>` : ""}
+  <div class="kpi"><div><span>評価</span><b class="big">${gr}</b></div><div><span>順位</span><b class="big">${rk}</b> / ${n}</div><div><span>買ってくれたお客さん</span><b class="big">${fmt(v)}</b> 人</div></div>
+  <div class="research"><b>確認コード</b>（コピーして、提出先に貼り付けてください）<br><code class="code" id="code">${code}</code>　<button class="btn" id="cp" style="min-height:36px;padding:4px 14px">コードをコピー</button>
+  <p class="note" style="margin:.3em 0 0">評価：上位3分の1がA、真ん中がB、下の3分の1がC。ほかの会社の動きや、たまたまの事情でも順位は変わります。現実の市場も同じです。</p></div>
+  ${S.games.length > 1 ? `<p class="note">これまでのゲーム：${S.games.map(x => `ゲーム${x.game} ${x.grade}（${x.rank}位、${fmt(x.v)}人）`).join("　")}</p>` : ""}
+  <table><tr><th>順位</th><th>商品</th><th>狙ったセグメント</th><th>コピー</th><th class="n">お客さん</th></tr>${rankRows(res, 5, true)}</table>
+  <div class="lesson"><h3>市場で起きたこと（ゲームの間は見えなかった、ほかの会社の動き）</h3>
+  <details><summary>ステップ1：置き場所</summary>${lessons1()}</details>
+  <details><summary>ステップ2：クリエイティブ</summary>${lessons2()}</details>
+  <details><summary>ステップ3：メディアとIMC</summary>${lessons3()}</details></div>
+  <div class="grid2"><div><canvas id="cvw"></canvas><p class="note">★は社内（商品開発部とマーケティング部）の狙い、オレンジの丸はあなたの最後の位置です。</p></div><div>${review()}</div></div>
+  ${wrapLessons()}
+  <div class="row"><button class="btn or" id="again">次のゲームへ（別の商品で）</button></div></section>`;
+  $("#cp").onclick = () => { try { navigator.clipboard.writeText(code); $("#cp").textContent = "コピーしました"; } catch (e) { $("#cp").textContent = "手で選んでコピーしてください"; } };
+  drawMap($("#cvw"), {showSeg: true, showAll: true, round: 2, prodStar: true});
+  $("#again").onclick = () => { S.game++; newGame(); render(); };
+}
+function newGame(){ const prev = S.me && S.me.prod; makePlayers();
+  if (prev && S.me.prod === prev){ const o = S.players.find(p => p.bot && p.prod !== prev); if (o){ const t = o.prod; o.prod = prev; S.me.prod = t; } }   // 次のゲームは、前と別の商品にする（ほかの会社と入れかえる。数はそのまま）
+  S.autoNotes = []; S.t1 = null; S.imcSel = null; S.retTo = null; S.viewFrom = null; S.saved = null; S.stage = 0; S.res = [null, null, null]; S.sel = null; S.brief = {}; S.alloc = {}; S.order = {}; S.timedOut = false; S.logged = false; clearInterval(S.gtimer); }
+
+/* ----- 教室のスクリーン ----- */
+function screen(){
+  const st = S.stage, ri = st >= 6 ? 2 : st >= 4 ? 1 : st >= 2 ? 0 : -1, res = ri >= 0 ? S.res[ri] : null;
+  const show = [2, 4, 6, 7].includes(st);
+  const title = ["はじめに：ルールの説明", "ステップ1：置いているところ", "ステップ1の結果", "ステップ2：クリエイティブを決めているところ", "ステップ2の結果", "ステップ3：メディアを決めているところ", "ステップ3の結果", "まとめ"][st];
+  let side = "";
+  if (st === 0) side = rules();
+  if ([1, 3, 5].includes(st)) side = `<p class="big">${S.players.length - 1} / ${S.players.length} 社が決定</p><p class="note">決めた会社の数だけを映します（試作のため、数は仮）。</p>`;
+  if (show && res) side = `<table><tr><th>順位</th><th>商品</th><th>狙ったセグメント</th><th>コピー</th><th class="n">お客さん</th></tr>${rankRows(res, 5, false)}</table>` + segTable(res, st === 2);
+  const les = st === 2 ? lessons1() : st === 4 ? lessons2() : st === 6 ? lessons3() : st === 7 ? wrapLessons() : "";
+  $("#app").innerHTML = `<section class="card screen"><h2><small>教室のスクリーン（教員のPCで映す画面の試作）</small>${title}</h2>
+  <div class="grid2"><div><canvas id="cv"></canvas></div><div>${side}</div></div>${les}</section>`;
+  drawMap($("#cv"), {showSeg: true, showAll: show, round: ri >= 1 ? 2 : 1, noMe: true});
+}
+
+if (solo && !new URLSearchParams(location.search).has("teacher")) $("#viewSw").style.display = "none";   // 教室のスクリーンの画面は、?teacher を付けたときだけ
+S.game = 1; S.games = []; S.seed0 = seed; newGame(); render();
+
+})();
+</script>
+</body>
+</html>

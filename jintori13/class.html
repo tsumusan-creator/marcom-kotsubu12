@@ -1004,7 +1004,8 @@ function screen(){
    ・データの置き場（Firestore）：rooms/{部屋}（進み具合）、rooms/{部屋}/players/{学生}（選択）、rooms/{部屋}/markets/g{ゲーム}m{市場}（市場の全社の選択） */
 const QS = new URLSearchParams(location.search);
 const SPEED = +(QS.get("speed") || 1);   // 試験用：時間を縮める
-const DUR = {intro: 60, s1: 105, r1: 40, s2: 195, r2: 40, s3: 105};   // 秒。合計 9分45秒（10分のゲーム）
+const DUR = {intro: 120, s1: 105, r1: 40, s2: 195, r2: 40, s3: 105};   // 秒。合計 10分45秒。「はじめに」は2分で固定（ボタンなし）
+const GL = g => `ゲーム${g}${g === 1 ? "（練習）" : "（本番）"}`;   // 1回目は練習、2回目から本番（2026-12-16 本人の指示）
 const PHASES = ["intro", "s1", "r1", "s2", "r2", "s3", "r3"];
 const PH_STAGE = {intro: 0, s1: 1, r1: 2, s2: 3, r2: 4, s3: 5, r3: 6};
 const MARKET = 30;
@@ -1020,7 +1021,7 @@ function mBar(){   // 上の帯：いまのステップの残り時間
   if (!MS.R || !PH_STAGE.hasOwnProperty(MS.R.phase) || MS.R.phase === "r3" || S.stage === 7){ el.style.display = "none"; return; }
   el.style.display = "flex"; const s = left(), ph = MS.R.phase;
   const what = ph === "intro" ? "ステップ1が始まるまで" : ph[0] === "s" ? `ステップ${ph[1]}の残り時間` : `ステップ${+ph[1] + 1}が始まるまで`;
-  el.innerHTML = `<span>ゲーム${MS.R.game}　${what}</span><b class="${s <= 15 && ph[0] === "s" ? "ngc" : ""}">${mmss(s)}</b><span class="note">${ph[0] === "s" ? (MS.sub[+ph[1]] ? "決めました。ほかの人を待っています" : "0になると、その時点で選んでいたものを使います") : "全員そろって進みます"}</span>`;
+  el.innerHTML = `<span>${GL(MS.R.game)}　${what}</span><b class="${s <= 15 && ph[0] === "s" ? "ngc" : ""}">${mmss(s)}</b><span class="note">${ph[0] === "s" ? (MS.sub[+ph[1]] ? "決めました。ほかの人を待っています" : "0になると、その時点で選んでいたものを使います") : "全員そろって進みます"}</span>`;
 }
 function mMsg(h, extra){   // ゲームの外の画面（参加・待ち）
   $("#steps").style.display = "none"; $("#gbar").style.display = "none";
@@ -1089,10 +1090,10 @@ function mEnterStage(st){   // ステップの画面に入るときの準備（1
 function mApply(){
   const R = MS.R;
   if (!R) return mMsg("部屋が見つかりません", `<p>先生が部屋を閉じたか、番号がちがいます。</p>`);
-  if (R.phase === "lobby"){ mMsg(`部屋 ${esc(MS.room)} に参加しました`, `<p class="big">先生が始めるのを待っています</p><p>学籍番号：<b>${esc(MS.sid)}</b>　<button class="btn" id="fixsid" style="min-height:34px;padding:2px 12px">学籍番号を直す</button></p><p class="note">${R.game ? `次はゲーム${R.game + 1}です。前とは別の商品が配られます。` : "始まると、あなたの商品が配られます。"}このページは開いたままにしてください。</p>`);
+  if (R.phase === "lobby"){ mMsg(`部屋 ${esc(MS.room)} に参加しました`, `<p class="big">先生が始めるのを待っています</p><p>学籍番号：<b>${esc(MS.sid)}</b>　<button class="btn" id="fixsid" style="min-height:34px;padding:2px 12px">学籍番号を直す</button></p><p class="note">${R.game ? `次は${GL(R.game + 1)}です。前とは別の商品が配られます。` : "始まると、あなたの商品が配られます。"}このページは開いたままにしてください。</p>`);
     $("#fixsid").onclick = () => { mSidFix(); }; return; }
   const a = R.assign && R.assign[MS.uid];
-  if (!a){ return mMsg(R.phase === "r3" ? "次のゲームを待っています" : "このゲームの途中からは参加できません", `<p>${R.phase === "r3" ? `ゲーム${R.game}が終わったところです。` : `ゲーム${R.game}は、もう始まっています。`}次のゲームから参加できます。このページは開いたままにしてください。</p><p class="note">待っている間は、<a href="./index.html" target="_blank">1人用の版</a>で遊べます。</p>`); }
+  if (!a){ return mMsg(R.phase === "r3" ? "次のゲームを待っています" : "このゲームの途中からは参加できません", `<p>${R.phase === "r3" ? `${GL(R.game)}が終わったところです。` : `${GL(R.game)}は、もう始まっています。`}次のゲームから参加できます。このページは開いたままにしてください。</p><p class="note">待っている間は、<a href="./index.html" target="_blank">1人用の版</a>で遊べます。</p>`); }
   if (MS.game !== R.game) mNewGame(R.game);
   mWatchMarket(`g${R.game}m${a[0]}`);
   if (!MS.mk || MS.mk.game !== R.game){ return mMsg("あなたの商品を配っています…"); }
@@ -1176,20 +1177,20 @@ function hRender(force){
   const subN = k => H.players.filter(p => R.assign && R.assign[p.id] && p.data.g === R.game && p.data["d" + k] && p.data["d" + k].sub).length;
   const inGame = R.assign ? Object.keys(R.assign).length : 0;
   let body = "";
-  const ctrl = `<div class="row"><button class="btn or" id="hStart">${R.game ? `ゲーム${R.game + 1}を始める` : "ゲーム1を始める"}</button>${R.game ? `<button class="btn" id="hCsv">記録をCSVで書き出す（この部屋）</button><button class="btn" id="hCsvAll">記録をCSVで書き出す（すべての部屋）</button>` : ""}</div>`;
+  const ctrl = `<div class="row"><button class="btn or" id="hStart">${GL((R.game || 0) + 1)}を始める</button>${R.game ? `<button class="btn" id="hCsv">記録をCSVで書き出す（この部屋）</button><button class="btn" id="hCsvAll">記録をCSVで書き出す（すべての部屋）</button>` : ""}</div>`;
   if (ph === "lobby"){
     body = `<div class="grid2"><div><p>スマホのカメラで読み取るか、下のアドレスを開いて、部屋の番号を入れてください。</p><canvas id="qr"></canvas><p style="word-break:break-all;font-size:15px">${esc(url)}</p></div>
     <div><p>部屋の番号</p><p class="big" style="font-size:72px;letter-spacing:.1em;margin:0">${esc(MS.room)}</p><p>参加している人：<b class="big">${humans}</b> 人</p>
     <p class="note">始めると、${MARKET}社ずつの市場に分けます（${humans ? `${Math.max(1, Math.ceil(humans / MARKET))}つの市場。` : ""}足りない会社はコンピューターが動かします）。始めたあとに来た人は、次のゲームから参加します。</p>${ctrl}</div></div>${R.game ? hWrapView() : ""}`;
   } else if (ph === "r3"){
-    body = `<p class="big">ゲーム${R.game} 終了</p><p>学生のスマホには、結果とまとめ（ふりかえり・確認コード）が出ています。</p>${ctrl}${hWrapView()}`;
+    body = `<p class="big">${GL(R.game)} 終了</p>${R.game === 1 ? `<p>練習はここまでです。次のゲームから本番です。</p>` : ""}<p>学生のスマホには、結果とまとめ（ふりかえり・確認コード）が出ています。</p>${ctrl}${hWrapView()}`;
   } else {
     const k = ph[0] === "s" ? +ph[1] : 0;
     const what = ph === "intro" ? "はじめに（商品と社内からの連絡を読む）" : k ? `ステップ${k}：${["", "STP（狙いを決めて、地図に置く）", "クリエイティブ（約束・型・コピー）", "メディアとIMC（広告費を分ける）"][k]}` : `ステップ${ph[1]}の結果を見ているところ`;
-    body = `<p style="font-size:22px;margin:0">ゲーム${R.game}　${what}</p><p class="big" style="font-size:96px;margin:0;color:${k && s <= 15 ? "var(--ng)" : "var(--or)"}">${mmss(s)}</p>
+    body = `<p style="font-size:22px;margin:0">${GL(R.game)}　${what}</p><p class="big" style="font-size:96px;margin:0;color:${k && s <= 15 ? "var(--ng)" : "var(--or)"}">${mmss(s)}</p>
     ${k ? `<p style="font-size:24px">決めた人：<b>${subN(k)}</b> / ${inGame} 人${R.closing === k ? "（集計中…）" : ""}</p>` : ""}
-    <p class="note">ほかの会社の動きは、ゲームの間は映しません。全員が決めると、時間の前でも次に進みます。</p>
-    <div class="row"><button class="btn" id="hNext">いますぐ次へ</button><button class="btn" id="hPlus">30秒のばす</button></div>${k || ph === "intro" ? rules() : ""}`;
+    ${ph === "intro" ? "" : `<p class="note">ほかの会社の動きは、ゲームの間は映しません。全員が決めると、時間の前でも次に進みます。</p>
+    <div class="row"><button class="btn" id="hNext">いますぐ次へ</button><button class="btn" id="hPlus">30秒のばす</button></div>`}${k || ph === "intro" ? rules() : ""}`;
   }
   $("#app").innerHTML = `<section class="card screen"><h2><small>教室のスクリーン（先生のPC）・部屋 ${esc(MS.room)}</small>新商品ポジショニング陣取り</h2>${body}</section>`;
   const qr = $("#qr"); if (qr && window.QR) QR.toCanvas(qr, url, {width: 260, margin: 1});
@@ -1204,7 +1205,7 @@ function hRender(force){
 function hWrapView(){
   const R = MS.R, n = R.nMarkets || 0; if (!n || !H.mks[`g${R.game}m0`]) return "";
   H.sel = Math.min(H.sel || 0, n - 1);
-  return `<div class="lesson"><h3>ゲーム${R.game}の結果（市場ごと）</h3><div class="view">${Array.from({length: n}, (_, i) => `<button data-hm="${i}" class="${i === H.sel ? "on" : ""}">市場${i + 1}</button>`).join("")}</div><div id="hmk"></div></div>`;
+  return `<div class="lesson"><h3>${GL(R.game)}の結果（市場ごと）</h3><div class="view">${Array.from({length: n}, (_, i) => `<button data-hm="${i}" class="${i === H.sel ? "on" : ""}">市場${i + 1}</button>`).join("")}</div><div id="hmk"></div></div>`;
 }
 function hWrapBind(){
   const box = $("#hmk"); if (!box) return;
@@ -1222,10 +1223,10 @@ function hWrapBind(){
 async function hCsv(room){
   const list = (await NET.getCol("scores")).map(x => x.data).filter(r => !room || r.room === room)
     .sort((a, b) => (a.at || "").localeCompare(b.at || "") || a.game - b.game || a.market - b.market || a.rank - b.rank);
-  const head = ["学籍番号", "日時", "部屋", "ゲーム", "市場", "順位", "社数", "評価", "お客さん（人）", "時間切れのステップ"];
+  const head = ["学籍番号", "日時", "部屋", "ゲーム", "区分", "市場", "順位", "社数", "評価", "お客さん（人）", "時間切れのステップ"];
   const cell = v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const at = s => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleString("ja-JP", {timeZone: "Asia/Tokyo"}); };
-  const rows = list.map(r => [r.sid, at(r.at), r.room, r.game, r.market, r.rank, r.n, r.grade, r.customers, r.timeout]);
+  const rows = list.map(r => [r.sid, at(r.at), r.room, r.game, r.game === 1 ? "練習" : "本番", r.market, r.rank, r.n, r.grade, r.customers, r.timeout]);
   const csv = "\uFEFF" + [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
   a.download = `陣取り_記録_${room ? "部屋" + room : "すべて"}_${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);

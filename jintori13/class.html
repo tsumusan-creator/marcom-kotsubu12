@@ -954,7 +954,7 @@ function wrapLessons(){
   <li><b>IMC</b>（ステップ2と3）：狙う相手と約束に、コピーもメディアの選び方もそろえると強い。IMCは、すべての接点が、意図したポジションを支えるようにすることです（第1章）。ずれた所があると、その分だけ選ばれにくくなります。</li>
   </ul><p class="note" style="margin:.3em 0 0">セグメントの声と買う理由、型の響き方、メディアの見られ方は、このゲームのために作った設定です。現実の市場では、調査で確かめます。</p></div>`;
 }
-function gradeOf(rank, n){ return rank <= Math.ceil(n / 3) ? "A" : rank <= Math.ceil(n * 2 / 3) ? "B" : "C"; }
+function gradeOf(rank, n){ return rank <= Math.ceil(n * 50 / 100) ? "A" : rank <= Math.ceil(n * 85 / 100) ? "B" : "C"; }   // 上位50%がA、次の35%がB、残り（15%）がC。同じ順位は同じ評価
 function hash4(str){ let h = 2166136261; for (const ch of str){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return (h % 1679616).toString(36).toUpperCase().padStart(4, "0"); }
 function wrap(){
   const res = S.res[2], rk = res.rank[0], n = S.players.length, gr = gradeOf(rk, n), v = Math.round(res.per[0]);
@@ -964,7 +964,7 @@ function wrap(){
   ${S.timedOut ? `<p class="ngc"><b>${MULTI ? "締め切り：決める前に締め切られたステップは" : "時間切れ："}その時点で選んでいたものを使って、結果を出しました。</b></p>` : ""}
   <div class="kpi"><div><span>評価</span><b class="big">${gr}</b></div><div><span>順位</span><b class="big">${rk}</b> / ${n}</div><div><span>買ってくれたお客さん</span><b class="big">${fmt(v)}</b> 人</div></div>
   <div class="research"><b>確認コード</b>${MULTI ? "（成績は学籍番号で先生に届いています。このコードは、控えとして残しておいてください）" : "（コピーして、提出先に貼り付けてください）"}<br><code class="code" id="code">${code}</code>　<button class="btn" id="cp" style="min-height:36px;padding:4px 14px">コードをコピー</button>
-  <p class="note" style="margin:.3em 0 0">評価：上位3分の1がA、真ん中がB、下の3分の1がC。ほかの会社の動きや、たまたまの事情でも順位は変わります。現実の市場も同じです。</p></div>
+  <p class="note" style="margin:.3em 0 0">評価：上位50%がA、次の35%がB、残り（15%）がC（30社なら、15位までがA、26位までがB、27位からがC）。ほかの会社の動きや、たまたまの事情でも順位は変わります。現実の市場も同じです。</p></div>
   ${S.games.length > 1 ? `<p class="note">これまでのゲーム：${S.games.map(x => `ゲーム${x.game} ${x.grade}（${x.rank}位、${fmt(x.v)}人）`).join("　")}</p>` : ""}
   <table><tr><th>順位</th><th>商品</th><th>狙ったセグメント</th><th>コピー</th><th class="n">お客さん</th></tr>${rankRows(res, 5, true)}</table>
   <div class="lesson"><h3>市場で起きたこと（ゲームの間は見えなかった、ほかの会社の動き）</h3>

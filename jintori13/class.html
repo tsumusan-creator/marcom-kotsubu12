@@ -624,7 +624,7 @@ function segList(){
 }
 function round1(){
   const t = S.t1;
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ1・STP（めやす 1分半）</small>狙うセグメントを決めて、地図に商品を置いてください</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ1・STP${MULTI ? "（2分）" : "（めやす 1分半）"}</small>狙うセグメントを決めて、地図に商品を置いてください</h2>
   ${prodBox()}
   <div class="grid2"><div class="mapwrap"><canvas id="cv"></canvas><p class="note">地図の横は値段、縦は食べる場面です。色の丸がセグメントの中心、点線の円が、そのセグメントのお客さんが「近い」と感じる範囲です。社内からの連絡を手がかりに、どこに置くかを考えてください。</p></div>
   <div>
@@ -665,7 +665,7 @@ function splitLine(res){
 // まとめで出す、自分の判断のふりかえり
 function review(){
   const r1 = S.res[0], r2 = S.res[1], r3 = S.res[2], b = S.me.brief || {};
-  let h = `<div class="lesson"><h3>あなたの判断のふりかえり</h3>${(S.autoNotes || []).map(t => `<p class="ngc" style="margin:.2em 0">時間切れ：${t}</p>`).join("")}<ul>`;
+  let h = `<div class="lesson"><h3>あなたの判断のふりかえり</h3>${(S.autoNotes || []).map(t => `<p class="ngc" style="margin:.2em 0">${MULTI ? "締め切り" : "時間切れ"}：${t}</p>`).join("")}<ul>`;
   const pr = prodOf(S.me), fitTxt = pos => { const d = dist(pos, pr.home), f = prodFit(S.me, pos); return d < .01 ? `社内の狙いどおりのマスに置きました` : `社内の狙いのマスから <b>${d.toFixed(1)}マス</b> 離れていて、商品と置き場所の合い方は、狙いどおりのときの <b>${Math.round(f * 100)}%</b>`; };
   const prodSeg = segOf(pr.id);
   let l1 = `<li><b>ステップ1（STP）</b>：${splitLine(r1)}<br>あなたの商品は${q(pr.name)}で、いちばん合うセグメントは${segName(prodSeg.id)}でした。商品開発部とマーケティング部の狙いは、地図の左（安い）から${pr.home.x + 1}マス目・下（ふだんのおやつ）から${pr.home.y + 1}マス目のあたりでした（まとめの地図の★）。このゲームでは、商品の中身と合わない値段や場面に置くほど、選ばれにくくなります（狙いの場所から、まっすぐの距離で1マス以内なら下がりません。それより離れると、1マスごとに10%ずつ下がります。いちばん下がっても、狙いどおりのときの35%は残ります）。<br>ステップ1の位置：${fitTxt(S.me.p1)}。`;
@@ -829,7 +829,7 @@ function round2(){
       ${choice("copy", o.cp.map(id => ({v: id, h: esc(copyOf(id).text)})), b.copy, "④ 広告のコピー（1つ）")}
       <p class="note">お客さんが目にするのはコピーだけです。お客さんは、コピーの約束とコピーの型に反応します。コピーがブリーフの約束・選んだ型とずれると、選ばれにくくなります。②と③の両方に合うコピーがないときは、どちらかを選び直してください。</p>`;
   }
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ2・クリエイティブ（めやす 3分）</small>狙うセグメントを決めて、クリエイティブ・ブリーフをつくる</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ2・クリエイティブ${MULTI ? "（2分）" : "（めやす 3分）"}</small>狙うセグメントを決めて、クリエイティブ・ブリーフをつくる</h2>
   <div class="grid2"><div><canvas id="cv"></canvas><p class="note">商品の位置は、マスを押すと動かせます（そのままでもかまいません）。</p><details class="segs" ${innerWidth > 760 ? "open" : ""}><summary>ステップ1の結果の表を見る</summary>${segTable(S.res[0], false)}</details></div>
   <div>${tgtBox}<div id="inner">${inner}</div>
   ${b.target && dist(S.sel, segOf(b.target)) > R ? `<p class="ngc" style="margin:.4em 0 0"><b>商品が、狙ったセグメントの範囲の外です。</b>上の地図で、範囲の中に動かしてください。</p>` : ""}
@@ -898,7 +898,7 @@ function mediaTable(hl){
 function round3(){
   const a = S.alloc, used = () => MEDIA.reduce((s, m) => s + a[m.id], 0);
   const g = segOf((S.me.brief && S.me.brief.target) || nearestSeg(S.me.p2 || S.me.p1).id);
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3・メディアとIMC（めやす 2分）</small>広告費 ${BUDGET} を、メディアに分けてください</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3・メディアとIMC${MULTI ? "（2分）" : "（めやす 2分）"}</small>広告費 ${BUDGET} を、メディアに分けてください</h2>
   <p style="margin:.2em 0 .6em">${S.me.brief && S.me.brief.copy ? `あなたのコピー${q(copyOf(S.me.brief.copy).text)}を、どこで見せますか。` : `<b class="ngc">コピーが決まっていません</b>（ステップ2が時間切れでした）。`}狙い：${segName(g.id)}。${esc(g.demo)}</p>
   <div class="grid2"><div>${MEDIA.map(m => `<div class="alloc"><span>${esc(m.name)}<br><span class="note">${esc(m.sub)}</span></span><button class="pm" data-m="${m.id}" data-d="-1">−</button><b id="a_${m.id}">${a[m.id]}</b><button class="pm" data-m="${m.id}" data-d="1">＋</button></div>`).join("")}
 </div>
@@ -961,7 +961,7 @@ function wrap(){
   if (!S.logged){ S.games.push({game: S.game, grade: gr, rank: rk, v}); S.logged = true; }
   const code = `M13${MULTI ? "K" : ""}-${S.game}${gr}-${rk}-${hash4("m13|" + S.game + "|" + gr + "|" + rk + "|" + v + "|" + S.seed0)}`;
   $("#app").innerHTML = `<section class="card"><h2><small>まとめ（ゲーム${S.game}）</small>最終順位と、このゲームで試されていたこと</h2>
-  ${S.timedOut ? `<p class="ngc"><b>時間切れ：その時点で選んでいたものを使って、結果を出しました。</b></p>` : ""}
+  ${S.timedOut ? `<p class="ngc"><b>${MULTI ? "締め切り：決める前に締め切られたステップは" : "時間切れ："}その時点で選んでいたものを使って、結果を出しました。</b></p>` : ""}
   <div class="kpi"><div><span>評価</span><b class="big">${gr}</b></div><div><span>順位</span><b class="big">${rk}</b> / ${n}</div><div><span>買ってくれたお客さん</span><b class="big">${fmt(v)}</b> 人</div></div>
   <div class="research"><b>確認コード</b>（コピーして、提出先に貼り付けてください）<br><code class="code" id="code">${code}</code>　<button class="btn" id="cp" style="min-height:36px;padding:4px 14px">コードをコピー</button>
   <p class="note" style="margin:.3em 0 0">評価：上位3分の1がA、真ん中がB、下の3分の1がC。ほかの会社の動きや、たまたまの事情でも順位は変わります。現実の市場も同じです。</p></div>
@@ -1020,7 +1020,7 @@ const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 
 function mBar(){   // 上の帯：いまのステップの残り時間
   const el = $("#gbar"); if (!el) return;
-  if (!MS.R || !PH_STAGE.hasOwnProperty(MS.R.phase) || MS.R.phase === "r3" || S.stage === 7){ el.style.display = "none"; return; }
+  if (!MS.R || !PH_STAGE.hasOwnProperty(MS.R.phase) || MS.R.phase === "r3" || S.stage === 7 || !(MS.R.assign && MS.R.assign[MS.uid])){ el.style.display = "none"; return; }
   el.style.display = "flex"; const s = left(), ph = MS.R.phase, timed = !!MS.R.endsAt;
   const what = ph === "intro" ? "はじめに" : ph[0] === "s" ? (timed ? `ステップ${ph[1]}の残り時間` : `ステップ${ph[1]}`) : `ステップ${ph[1]}の結果`;
   el.innerHTML = `<span>${GL(MS.R.game)}　${what}</span>${timed ? `<b class="${s <= 15 && ph[0] === "s" ? "ngc" : ""}">${mmss(s)}</b>` : ""}<span class="note">${ph[0] === "s" ? (MS.sub[+ph[1]] ? "決めました。ほかの人を待っています" : timed ? "0になると、その時点で選んでいたものを使います" : "先生が締め切ると、その時点で選んでいたものを使います") : "先生の合図で、全員そろって進みます"}</span>`;

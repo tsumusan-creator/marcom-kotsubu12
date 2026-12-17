@@ -794,7 +794,7 @@ function lessons1(){
 </div>`;
 }
 function result1(){
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ1の結果${solo ? "" : "（スクリーンにも映します）"}</small>あなたの商品に、どれだけお客さんが来たか</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ1の結果</small>あなたの商品に、どれだけお客さんが来たか</h2>
   <div class="grid2"><div><canvas id="cv"></canvas><div class="legend"><span><span class="dot" style="background:#C56A00"></span>あなた</span><span>点線の円：そのセグメントのお客さんが「近い」と感じる範囲</span></div></div>
   <div>${myLine(S.res[0])}${aimLine()}${mySegTable(S.res[0], true)}</div></div>
   <div class="row"><button class="btn or" id="go">ステップ2へ</button></div></section>`;
@@ -880,7 +880,7 @@ function lessons2(){
   <p style="margin:.4em 0 0">このゲームでの設定（いちばん響く型。かっこの中は、ある程度響く型）：${SEG.map(g => `${segName(g.id)}＝<b>${esc(typeOf(g.type).name)}</b>（${g.near.map(t => typeOf(t).name).join("・")}）`).join("、")}。ストーリーテリングは物語で、共鳴は思い出や経験を呼び起こすことで、感覚は五感を通して、それぞれ感情にも働きかけます（第6章 p.174）。そのため、近い型には、ある程度の効き目があるとしました。新作の「USPと感覚」は、商品の新しさを伝える点で近いとした、このゲームでの設定です。</p><p class="note" style="margin:.3em 0 0">教科書では、型は、広告の目的と市場の状況（商品の違いがはっきりしているか、新しく参入するのか、など）に合わせて選ぶものとされています（表6.1と本文 pp.173–174）。このゲームでは単純にするため、セグメントごとに響く型を決めています。</p></div>`;
 }
 function result2(){
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ2の結果${solo ? "" : "（スクリーンにも映します）"}</small>クリエイティブで、どう変わったか</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ2の結果</small>クリエイティブで、どう変わったか</h2>
   <div class="grid2"><div><canvas id="cv"></canvas>${S.me.p1.x !== S.me.p2.x || S.me.p1.y !== S.me.p2.y ? `<div class="legend"><span>点線の矢印：ステップ1 → ステップ2のあなたの動き</span></div>` : ""}</div>
   <div>${myLine(S.res[1])}${S.me.brief.copy ? `<p style="margin:.4em 0"><b>あなたのコピー</b>：${q(copyOf(S.me.brief.copy).text)}</p>` : ""}${mySegTable(S.res[1])}</div></div>
   <div class="row"><button class="btn or" id="go">ステップ3へ</button></div></section>`;
@@ -931,7 +931,7 @@ function lessons3(){
   <p style="margin:.4em 0 0">教科書は、そのセグメントの人がどのメディアをよく使うかを知ることが、メディア計画に役立つと書いています（第4章）。また、3つ以上のメディアを組み合わせたキャンペーンは、1つだけのものより売上が23%多かった、というニールセンの調査も紹介しています（第1章）。</p></div>`;
 }
 function result3(){
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3の結果${solo ? "" : "（スクリーンにも映します）"}</small>メディアとIMCで、どう変わったか</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3の結果</small>メディアとIMCで、どう変わったか</h2>
   <div class="grid2"><div><canvas id="cv"></canvas></div>
   <div>${myLine(S.res[2])}${mySegTable(S.res[2])}</div></div><div class="lesson"><h3>答え合わせ：セグメントごとの、よく見るメディア</h3>${mediaTable(S.me.brief.target)}<p class="note" style="margin:.3em 0 0">中心にいる人（このゲームでの設定）：${SEG.map(g => `${esc(g.short)}＝${esc(g.demo.replace(/が中心.*$/, ""))}`).join("、")}。総務省の調査（令和7年度、2026年6月公表）で、楽しみを得る手段として「重要」と答えた人の割合がいちばん高いメディアは、10代〜40代では「インターネット」、50代〜70代では「テレビ」でした（50代は、テレビとインターネットの差が小さい）。年代と性別は、このゲームのための設定です。教科書は、人口統計だけでは「なぜ買うか」は分からないと注意しています（第4章 p.106）。</p></div>
   <div class="row"><button class="btn or" id="go">まとめへ</button></div></section>`;

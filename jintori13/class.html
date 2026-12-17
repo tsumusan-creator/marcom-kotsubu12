@@ -1331,7 +1331,12 @@ async function hCompute(k){   // ステップkを締めて、市場ごとに全�
 async function hLate(){   // 「はじめに」の間に来た人を、コンピューターの会社がいちばん多い市場で、コンピューターと入れかえる
   const R = MS.R, want = H.players.filter(p => p.data && p.data.want === R.game && !(R.assign || {})[p.id]);
   if (!want.length) return;
-  const assign = {...(R.assign || {})}, changed = {};
+  const assign = {...(R.assign || {})}, changed = {}, prev = {};
+  if (R.game > 1){   // 前のゲームの商品（入り直した人が、前と同じ商品にならないように）
+    for (let m = 0; m < 20; m++){ const key = `g${R.game - 1}m${m}`;
+      const mk = H.mks[key] || (H.mks[key] = await NET.get(roomPath() + "/markets/" + key)); if (!mk) break;
+      mk.players.forEach(q => { if (q.uid) prev[q.uid] = q.prod; }); }
+  }
   for (const p of want){
     let best = null;
     for (let m = 0; m < (R.nMarkets || 0); m++){ const key = `g${R.game}m${m}`;
@@ -1339,7 +1344,7 @@ async function hLate(){   // 「はじめに」の間に来た人を、コンピ
       if (!mk || mk.game !== R.game || mk.step) continue;
       const bots = mk.players.filter(q => q.bot).length; if (bots && (!best || bots > best.bots)) best = {key, m, mk, bots}; }
     if (!best) continue;   // どの市場も人でいっぱい
-    const mk = {...best.mk, players: best.mk.players.map(q => ({...q}))}, slot = mk.players.find(q => q.bot);
+    const mk = {...best.mk, players: best.mk.players.map(q => ({...q}))}, slot = mk.players.find(q => q.bot && q.prod !== prev[p.id]) || mk.players.find(q => q.bot);
     slot.bot = false; slot.uid = p.id; assign[p.id] = [best.m, slot.slot]; changed[best.key] = mk;
   }
   for (const [key, mk] of Object.entries(changed)){ H.mks[key] = mk; await NET.set(roomPath() + "/markets/" + key, mk, false); }

@@ -898,7 +898,7 @@ function mediaTable(hl){
 function round3(){
   const a = S.alloc, used = () => MEDIA.reduce((s, m) => s + a[m.id], 0);
   const g = segOf((S.me.brief && S.me.brief.target) || nearestSeg(S.me.p2 || S.me.p1).id);
-  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3・メディアとIMC${MULTI ? "（3分）" : "（めやす 2分）"}</small>広告費 ${BUDGET} を、メディアに分けてください</h2>
+  $("#app").innerHTML = `<section class="card"><h2><small>ステップ3・メディアとIMC${MULTI ? "（2分30秒）" : "（めやす 2分）"}</small>広告費 ${BUDGET} を、メディアに分けてください</h2>
   <p style="margin:.2em 0 .6em">${S.me.brief && S.me.brief.copy ? `あなたのコピー${q(copyOf(S.me.brief.copy).text)}を、どこで見せますか。` : `<b class="ngc">コピーが決まっていません</b>（ステップ2が時間切れでした）。`}狙い：${segName(g.id)}。${esc(g.demo)}</p>
   <div class="grid2"><div>${MEDIA.map(m => `<div class="alloc"><span>${esc(m.name)}<br><span class="note">${esc(m.sub)}</span></span><button class="pm" data-m="${m.id}" data-d="-1">−</button><b id="a_${m.id}">${a[m.id]}</b><button class="pm" data-m="${m.id}" data-d="1">＋</button></div>`).join("")}
 </div>
@@ -1004,10 +1004,10 @@ function screen(){
    ・データの置き場（Firestore）：rooms/{部屋}（進み具合）、rooms/{部屋}/players/{学生}（選択）、rooms/{部屋}/markets/g{ゲーム}m{市場}（市場の全社の選択） */
 const QS = new URLSearchParams(location.search);
 const SPEED = +(QS.get("speed") || 1);   // 試験用：時間を縮める
-const DUR = {intro: 180, s1: 180, r1: 40, s2: 300, r2: 40, s3: 180};   // 秒。2026-12-17 本人：はじめに3分・ステップ1 3分・ステップ2 5分・ステップ3 3分で自動で進む（先生のボタンで早く進めることもできる）。結果の画面は先生のボタンで進む（r は使わない）
+const DUR = {intro: 180, s1: 180, r1: 90, s2: 300, r2: 90, s3: 150};   // 秒。2026-12-17 本人：はじめに3分・ステップ1 3分・結果1分30秒・ステップ2 5分・結果1分30秒・ステップ3 2分30秒。どれも時間で自動で進み、先生のボタンで早く進めることもできる
 const GL = g => `ゲーム${g}${g === 1 ? "（練習）" : "（本番）"}`;   // 1回目は練習、2回目から本番（2026-12-16 本人の指示）
 const LIMIT = true;    // 学生が選ぶステップに時間制限をつけるか（つけないときは、先生が「締め切る」を押す）
-const endOf = ph => ((ph[0] === "s" || ph === "intro") && LIMIT) ? NET.now() + DUR[ph] * 1000 / SPEED : 0;   // 0：先生の合図を待つ
+const endOf = ph => (ph !== "r3" && LIMIT) ? NET.now() + DUR[ph] * 1000 / SPEED : 0;   // 0：先生の合図を待つ
 const PHASES = ["intro", "s1", "r1", "s2", "r2", "s3", "r3"];
 const PH_STAGE = {intro: 0, s1: 1, r1: 2, s2: 3, r2: 4, s3: 5, r3: 6};
 const MARKET = 30;
@@ -1022,8 +1022,8 @@ function mBar(){   // 上の帯：いまのステップの残り時間
   const el = $("#gbar"); if (!el) return;
   if (!MS.R || !PH_STAGE.hasOwnProperty(MS.R.phase) || MS.R.phase === "r3" || S.stage === 7 || !(MS.R.assign && MS.R.assign[MS.uid])){ el.style.display = "none"; return; }
   el.style.display = "flex"; const s = left(), ph = MS.R.phase, timed = !!MS.R.endsAt;
-  const what = ph === "intro" ? (timed ? "ステップ1が始まるまで" : "はじめに") : ph[0] === "s" ? (timed ? `ステップ${ph[1]}の残り時間` : `ステップ${ph[1]}`) : `ステップ${ph[1]}の結果`;
-  el.innerHTML = `<span>${GL(MS.R.game)}　${what}</span>${timed ? `<b class="${s <= 15 && ph[0] === "s" ? "ngc" : ""}">${mmss(s)}</b>` : ""}<span class="note">${ph[0] === "s" ? (MS.sub[+ph[1]] ? "決めました。ほかの人を待っています" : timed ? "0になると、その時点で選んでいたものを使います" : "先生が締め切ると、その時点で選んでいたものを使います") : ph === "intro" && timed ? "0になるか、先生の合図で、ステップ1が始まります" : "先生の合図で、全員そろって進みます"}</span>`;
+  const what = ph === "intro" ? (timed ? "ステップ1が始まるまで" : "はじめに") : ph[0] === "s" ? (timed ? `ステップ${ph[1]}の残り時間` : `ステップ${ph[1]}`) : (timed ? `ステップ${+ph[1] + 1}が始まるまで` : `ステップ${ph[1]}の結果`);
+  el.innerHTML = `<span>${GL(MS.R.game)}　${what}</span>${timed ? `<b class="${s <= 15 && ph[0] === "s" ? "ngc" : ""}">${mmss(s)}</b>` : ""}<span class="note">${ph[0] === "s" ? (MS.sub[+ph[1]] ? "決めました。ほかの人を待っています" : timed ? "0になると、その時点で選んでいたものを使います" : "先生が締め切ると、その時点で選んでいたものを使います") : timed ? `0になるか、先生の合図で、ステップ${ph === "intro" ? 1 : +ph[1] + 1}が始まります` : "先生の合図で、全員そろって進みます"}</span>`;
 }
 function mMsg(h, extra){   // ゲームの外の画面（参加・待ち）
   $("#steps").style.display = "none"; $("#gbar").style.display = "none";
@@ -1199,8 +1199,8 @@ function hRender(force){
     body = `<p style="font-size:26px;margin:0 0 .4em">${GL(R.game)}　${what}</p>
     ${k ? `<p style="font-size:24px">決めた人：<b>${subN(k)}</b> / ${inGame} 人${R.closing === k ? "（集計中…）" : ""}</p>` : ph === "intro" ? `<p style="font-size:24px">参加している人：<b>${inGame}</b> 人</p>` : ""}
     <p class="note">${ph === "intro" ? "学生は、手もとのスマホで、配られた商品と社内からの連絡を読んでいます（スマホに残り時間が出ています）。3分たつと、自動でステップ1が始まります。説明が早く終わったら「ステップ1へ」で進めます。遅れて来た人も、ステップ1が始まるまでは参加できます（コンピューターの会社と入れかわります）。"
-      : k ? "学生は、手もとのスマホで決めています（スマホに残り時間が出ています）。時間（ステップ1・3は3分、ステップ2は5分）がたつか、全員が決めると、自動で締め切ります。「締め切る」を押すと、その前でも締め切れます。決めていない人は、そのとき選んでいたものを使います。ほかの会社の動きは、ゲームの間はスクリーンに映しません。"
-      : `学生は、手もとのスマホで、ステップ${ph[1]}の自分の結果を読んでいます。`}</p>
+      : k ? "学生は、手もとのスマホで決めています（スマホに残り時間が出ています）。時間（ステップ1は3分、ステップ2は5分、ステップ3は2分30秒）がたつか、全員が決めると、自動で締め切ります。「締め切る」を押すと、その前でも締め切れます。決めていない人は、そのとき選んでいたものを使います。ほかの会社の動きは、ゲームの間はスクリーンに映しません。"
+      : `学生は、手もとのスマホで、ステップ${ph[1]}の自分の結果を読んでいます（スマホに残り時間が出ています）。1分30秒たつと、自動でステップ${+ph[1] + 1}が始まります。早く読み終わったら「ステップ${+ph[1] + 1}へ」で進めます。`}</p>
     <div class="row"><button class="btn or" id="hNext" ${R.closing || R.endsAt && R.endsAt <= NET.now() ? "disabled" : ""}>${nextLabel}</button></div>${k || ph === "intro" ? rules() : ""}`;
   }
   $("#app").innerHTML = `<section class="card screen"><h2><small>教室のスクリーン（先生のPC）・部屋 ${esc(MS.room)}</small>新商品ポジショニング陣取り</h2>${body}</section>`;

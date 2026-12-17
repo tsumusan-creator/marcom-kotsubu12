@@ -1073,21 +1073,26 @@ function mBuild(){
   // まだ配られていないステップの自分の選択は、手もとのものを残す
   if (old && old.prod === S.me.prod){ ["p1", "t1", "p2", "brief", "alloc", "imc"].forEach(k => { if (S.me[k] == null && old[k] != null) S.me[k] = old[k]; }); }
 }
+// 学生の記録（players/学生）は、ゲームをまたいで同じ文書に上書きでまぜて（merge）書く。以前は d1〜d3 の欄を使い回していたため、前のゲームの d2・d3（送信済み）が残り、
+// ゲーム2で「全員が決めた」と見なされた。ステップの記録は、ゲームごとの欄（g2d2 など）に書き、そのゲームの欄だけを読む（2026-12-17 ゲーム2のステップ2が勝手に締め切られた不具合の直し）
+const stepKey = (g, k) => `g${g}d${k}`;   // ゲームごとに別の欄に書く（上書きでまぜても、前のゲームの中身が混ざらない）
+const stepOf = (data, k, g) => { const s = data && data[stepKey(g, k)]; return s && s.game === g ? s : null; };
 function mNewGame(g){
   MS.game = g; MS.sub = {}; MS.auto = {}; MS.noSel1 = false; MS.published = 0; MS.shown = null; MS.lastDraft = ""; S.me = null;
   S.game = g; S.autoNotes = []; S.t1 = null; S.imcSel = null; S.retTo = null; S.viewFrom = null; S.saved = null; S.res = [null, null, null]; S.sel = null; S.brief = {}; S.alloc = {}; S.order = {}; S.timedOut = false; S.logged = false;
   // 読み込み直したとき：送ってあった選択を戻す
   const d = MS.mine && MS.mine.g === g ? MS.mine : null;
-  if (d) [1, 2, 3].forEach(k => { if (d["d" + k] && d["d" + k].sub) MS.sub[k] = true; if (d["d" + k] && d["d" + k].auto) MS.auto[k] = true; });
+  if (d) [1, 2, 3].forEach(k => { const s = stepOf(d, k, g); if (s && s.sub) MS.sub[k] = true; if (s && s.auto) MS.auto[k] = true; });
   MS.saved = d;
 }
 function mEnterStage(st){   // ステップの画面に入るときの準備（1人用の「次へ」ボタンと同じ）
   const d = MS.saved || {};
-  if (st === 1){ if (d.d1){ S.sel = d.d1.p1 || null; S.t1 = d.d1.t1 || null; } }
+  const d1 = stepOf(d, 1, MS.game), d2 = stepOf(d, 2, MS.game), d3 = stepOf(d, 3, MS.game);
+  if (st === 1){ if (d1){ S.sel = d1.p1 || null; S.t1 = d1.t1 || null; } }
   if (st === 3){ S.sel = {...(S.me.p1 || {x: 9, y: 0})}; S.brief = S.me.t1 ? {target: S.me.t1} : {};
-    if (d.d2){ if (d.d2.p2) S.sel = {...d.d2.p2}; if (d.d2.brief) S.brief = {...d.d2.brief}; } }
+    if (d2){ if (d2.p2) S.sel = {...d2.p2}; if (d2.brief) S.brief = {...d2.brief}; } }
   if (st === 5){ S.alloc = {}; MEDIA.forEach(m => S.alloc[m.id] = 0); S.imcSel = null;
-    if (d.d3){ if (d.d3.alloc) Object.assign(S.alloc, d.d3.alloc); S.imcSel = d.d3.imc || null; } }
+    if (d3){ if (d3.alloc) Object.assign(S.alloc, d3.alloc); S.imcSel = d3.imc || null; } }
 }
 function mApply(){
   const R = MS.R;
@@ -1147,7 +1152,7 @@ function mSubmit(k, auto){
   if (k === 1){ if (!d.p1){ d.p1 = {x: 9, y: 0}; MS.noSel1 = true; } S.me.p1 = d.p1; S.me.t1 = d.t1; }
   if (k === 2){ if (!d.p2) d.p2 = {...S.me.p1}; S.me.p2 = d.p2; S.me.brief = d.brief; }
   if (k === 3){ S.me.alloc = d.alloc; S.me.imc = d.imc; }
-  const send = n => NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, ["d" + k]: {...d, sub: true, auto: !!auto}}).catch(e => { console.warn("送信のやり直し", e); if (n < 6) setTimeout(() => send(n + 1), 1500); });
+  const send = n => NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, [stepKey(MS.game, k)]: {...d, game: MS.game, sub: true, auto: !!auto}}).catch(e => { console.warn("送信のやり直し", e); if (n < 6) setTimeout(() => send(n + 1), 1500); });
   send(0);
   if (!auto){ render(); } else mDecorate();
   mBar();
@@ -1168,7 +1173,7 @@ function mTick(){
   const ph = MS.R.phase, k = ph && ph[0] === "s" ? +ph[1] : 0;
   if (k && S.stage === 2 * k - 1 && !MS.sub[k]){
     if (MS.R.closing === k) mSubmit(k, true);
-    else { const d = JSON.stringify(mDraft(k)); if (d !== MS.lastDraft && (MS.tDraft || 0) + 20000 < Date.now()){ MS.lastDraft = d; MS.tDraft = Date.now(); NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, ["d" + k]: {...JSON.parse(d), sub: false}}).catch(() => { MS.lastDraft = ""; }); } }
+    else { const d = JSON.stringify(mDraft(k)); if (d !== MS.lastDraft && (MS.tDraft || 0) + 20000 < Date.now()){ MS.lastDraft = d; MS.tDraft = Date.now(); NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, [stepKey(MS.game, k)]: {...JSON.parse(d), game: MS.game, sub: false}}).catch(() => { MS.lastDraft = ""; }); } }
   } else if (k && MS.R.closing === k && !MS.sub[k]) mSubmit(k, true);   // 見直しや前の画面にいたとき
   if (S.stage === 0 || [2, 4].includes(S.stage)) mDecorate();
 }
@@ -1182,7 +1187,7 @@ function hRender(force){
   if (R.game && (R.phase === "r3" || R.phase === "lobby") && !H.mks[`g${R.game}m0`] && !H.loading){ H.loading = true; (async () => { for (let m = 0; m < (R.nMarkets || 0); m++){ const k = `g${R.game}m${m}`; H.mks[k] = await NET.get(roomPath() + "/markets/" + k); } H.loading = false; hRender(true); })(); }
   const url = location.href.split("?")[0] + "?room=" + MS.room;
   const humans = H.players.length, ph = R.phase, s = left();
-  const subN = k => H.players.filter(p => R.assign && R.assign[p.id] && p.data.g === R.game && p.data["d" + k] && p.data["d" + k].sub).length;
+  const subN = k => H.players.filter(p => R.assign && R.assign[p.id] && (stepOf(p.data, k, R.game) || {}).sub).length;
   const inGame = R.assign ? Object.keys(R.assign).length : 0;
   let body = "";
   const ctrl = `<div class="row"><button class="btn or" id="hStart">${GL((R.game || 0) + 1)}を始める</button>${R.game ? `<button class="btn" id="hCsv">記録をCSVで書き出す（この部屋）</button><button class="btn" id="hCsvAll">記録をCSVで書き出す（すべての部屋）</button>` : ""}</div>`;
@@ -1309,7 +1314,7 @@ async function hCompute(k){   // ステップkを締めて、市場ごとに全�
     S.players = mk.players.map(p => ({...p, id: p.slot})); S.me = {id: -1};
     S.players.forEach(p => {
       if (p.bot) return;
-      const d = byUid[p.uid] && byUid[p.uid].g === R.game ? byUid[p.uid]["d" + k] : null;
+      const d = stepOf(byUid[p.uid], k, R.game);
       if (k === 1){ p.p1 = d && d.p1 ? d.p1 : {x: 9, y: 0}; p.t1 = d && d.t1 || null; }
       if (k === 2){ p.p2 = d && d.p2 ? d.p2 : {...p.p1}; p.brief = d && d.brief ? d.brief : {}; }
       if (k === 3){ p.alloc = d && d.alloc ? d.alloc : null; p.imc = d && d.imc || null; }
@@ -1320,8 +1325,8 @@ async function hCompute(k){   // ステップkを締めて、市場ごとに全�
     if (k === 3){   // 点数の記録（学籍番号つき。先生だけが読める）
       const res = compute(3), when = new Date().toISOString();
       for (const p of S.players){ if (p.bot) continue; const d = byUid[p.uid] || {};
-        const auto = [1, 2, 3].filter(j => d.g === R.game && d["d" + j] && d["d" + j].auto).join("・");
-        const nosend = [1, 2, 3].filter(j => !(d.g === R.game && d["d" + j] && d["d" + j].sub)).map(j => j + (d.g === R.game && d["d" + j] ? "（途中の選択）" : "（選択なし）")).join("・");
+        const auto = [1, 2, 3].filter(j => (stepOf(d, j, R.game) || {}).auto).join("・");
+        const nosend = [1, 2, 3].filter(j => !(stepOf(d, j, R.game) || {}).sub).map(j => j + (stepOf(d, j, R.game) ? "（途中の選択）" : "（選択なし）")).join("・");
         await NET.set(`scores/${MS.room}_g${R.game}_${p.uid}`, {sid: d.sid || "", room: MS.room, game: R.game, market: m + 1, rank: res.rank[p.id], n: S.players.length, grade: gradeOf(res.rank[p.id], S.players.length), customers: Math.round(res.per[p.id]), timeout: auto, nosend, at: when}, false).catch(e => console.error("記録", e)); }
     }
     const out = {...mk, step: k, players: S.players.map(p => { const o = {...p}; delete o.id; Object.keys(o).forEach(x => o[x] === undefined && delete o[x]); return o; })};
@@ -1356,7 +1361,7 @@ async function hTick(){
   const R = MS.R; if (!R || H.busy || !PH_STAGE.hasOwnProperty(R.phase) || R.phase === "r3") { if (R && R.phase !== "lobby") hRenderTimer(); return; }
   const now = NET.now(), ph = R.phase, k = ph[0] === "s" ? +ph[1] : 0;
   if (k && !R.closing){   // 全員が決めたら、時間の前でも締める
-    const inG = Object.keys(R.assign || {}), done = inG.filter(u => { const p = H.players.find(x => x.id === u); return p && p.data.g === R.game && p.data["d" + k] && p.data["d" + k].sub; });
+    const inG = Object.keys(R.assign || {}), done = inG.filter(u => { const p = H.players.find(x => x.id === u); return p && (stepOf(p.data, k, R.game) || {}).sub; });
     if (inG.length && done.length === inG.length && (!R.endsAt || now < R.endsAt - 1500)){ H.busy = true; try { await NET.set(roomPath(), {endsAt: now}); } finally { H.busy = false; } return; }
   }
   if (!R.endsAt || now < R.endsAt){ hRenderTimer(); return; }

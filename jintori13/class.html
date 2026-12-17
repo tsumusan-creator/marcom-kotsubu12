@@ -569,9 +569,10 @@ function gameBar(){
 }
 function startGameTimer(){
   clearInterval(S.gtimer); S.gameLeft = GAME_SEC;
-  S.gtimer = setInterval(() => { if (![1, 3, 5].includes(S.stage) && S.retTo == null) return; S.gameLeft--; gameBar(); if (S.gameLeft <= 0){ clearInterval(S.gtimer); timeUp(); } }, 1000);
+  S.gtimer = setInterval(() => { const st = S.viewFrom != null ? S.viewFrom : S.stage; if (![1, 3, 5].includes(st) && S.retTo == null) return; /* 見直し中は、見直しを始めた画面で数えるかを決める */ S.gameLeft--; gameBar(); if (S.gameLeft <= 0){ clearInterval(S.gtimer); timeUp(); } }, 1000);
 }
 function timeUp(){
+  if (S.viewFrom != null){ const to = S.viewFrom; restoreView(); S.stage = to; }   // 見直し中に時間が来たら、もとの画面に戻してから締める
   const st = S.retTo != null ? S.retTo : S.stage, auto = []; S.retTo = null;
   if (st >= 6) return;   // ステップ3まで決めたあとは、時間切れにしない
   if (st <= 1){ if (S.sel) S.me.p1 = S.sel; else { S.me.p1 = {x: 9, y: 0}; auto.push("商品をまだ置いていなかったので、どのセグメントにも近くない、地図の右下の角に置きました（お客さんは来ません）。"); }
@@ -1097,6 +1098,7 @@ function mEnterStage(st){   // ステップの画面に入るときの準備（1
 function mApply(){
   const R = MS.R;
   if (!R) return mMsg("部屋が見つかりません", `<p>先生が部屋を閉じたか、番号がちがいます。</p>`);
+  if (!MS.byeSet){ MS.byeSet = true; addEventListener("pagehide", e => { if (!e.persisted && MS.uid && MS.room) NET.set(roomPath() + "/players/" + MS.uid, {here: -1}).catch(() => {}); }); }   // ページを閉じたら、次のゲームに入れない（届かないこともある。開き直せば、また入る）
   if ((R.phase === "lobby" || R.phase === "r3") && MS.here !== (R.game || 0)){ MS.here = R.game || 0; NET.set(roomPath() + "/players/" + MS.uid, {here: MS.here}).catch(() => { MS.here = null; }); }
   if (R.phase === "lobby"){ mMsg(`部屋 ${esc(MS.room)} に参加しました`, `<p class="big">先生が始めるのを待っています</p><p>学籍番号：<b>${esc(MS.sid)}</b>　<button class="btn" id="fixsid" style="min-height:34px;padding:2px 12px">学籍番号を直す</button></p><p class="note">${R.game ? `次は${GL(R.game + 1)}です。前とは別の商品が配られます。` : "始まると、あなたの商品が配られます。"}このページは開いたままにしてください。</p>`);
     $("#fixsid").onclick = () => { mSidFix(); }; return; }
@@ -1143,7 +1145,7 @@ function mSidFix(){   // 待っている間だけ、学籍番号を直せる（�
 }
 function mDraft(k){   // いま選んでいるもの
   if (k === 1) return {p1: S.sel || null, t1: S.t1 || null};
-  if (k === 2) return {p2: S.sel || null, brief: {...S.brief}};
+  if (k === 2){ const b = S.brief || {}; return {p2: S.sel || null, brief: {target: b.target || null, promise: b.promise || null, type: b.type || null, copy: b.copy || null}}; }   // 4つとも書く（上書きでまぜるので、書かない欄は前の値が残る）
   return {alloc: {...S.alloc}, imc: S.imcSel || null};
 }
 function mSubmit(k, auto){
@@ -1152,7 +1154,7 @@ function mSubmit(k, auto){
   if (k === 1){ if (!d.p1){ d.p1 = {x: 9, y: 0}; MS.noSel1 = true; } S.me.p1 = d.p1; S.me.t1 = d.t1; }
   if (k === 2){ if (!d.p2) d.p2 = {...S.me.p1}; S.me.p2 = d.p2; S.me.brief = d.brief; }
   if (k === 3){ S.me.alloc = d.alloc; S.me.imc = d.imc; }
-  const send = n => NET.set(roomPath() + "/players/" + MS.uid, {g: MS.game, [stepKey(MS.game, k)]: {...d, game: MS.game, sub: true, auto: !!auto}}).catch(e => { console.warn("送信のやり直し", e); if (n < 6) setTimeout(() => send(n + 1), 1500); });
+  const g0 = MS.game, send = n => NET.set(roomPath() + "/players/" + MS.uid, {g: g0, [stepKey(g0, k)]: {...d, game: g0, sub: true, auto: !!auto}}).catch(e => { console.warn("送信のやり直し", e); if (n < 6) setTimeout(() => send(n + 1), 1500); });
   send(0);
   if (!auto){ render(); } else mDecorate();
   mBar();
@@ -1182,6 +1184,7 @@ function mTick(){
 const H = {players: [], mks: {}, busy: false};
 function hRender(force){
   const R = MS.R; if (!R) return;
+  if (R.hostTab && H.tab && R.hostTab !== H.tab){ $("#app").innerHTML = `<section class="card screen"><h2><small>部屋 ${esc(MS.room)}</small>このタブでは進行していません</h2><p>この部屋は、別のタブ（または別のPC）で先生の画面が開かれたので、そちらで進行しています。このタブは閉じてください。</p><div class="row"><button class="btn" id="hTake">このタブで進行する</button></div></section>`; $("#hTake").onclick = () => NET.set(roomPath(), {hostTab: H.tab}); return; }
   if (!force && H.last && Date.now() - H.last < 1000){ clearTimeout(H.tm); H.tm = setTimeout(() => hRender(true), 1000); return; }
   H.last = Date.now();
   if (R.game && (R.phase === "r3" || R.phase === "lobby") && !H.mks[`g${R.game}m0`] && !H.loading){ H.loading = true; (async () => { for (let m = 0; m < (R.nMarkets || 0); m++){ const k = `g${R.game}m${m}`; H.mks[k] = await NET.get(roomPath() + "/markets/" + k); } H.loading = false; hRender(true); })(); }
@@ -1194,9 +1197,9 @@ function hRender(force){
   if (ph === "lobby"){
     body = `<div class="grid2"><div><p>スマホのカメラで読み取るか、下のアドレスを開いて、部屋の番号を入れてください。</p><canvas id="qr"></canvas><p style="word-break:break-all;font-size:15px">${esc(url)}</p></div>
     <div><p>部屋の番号</p><p class="big" style="font-size:72px;letter-spacing:.1em;margin:0">${esc(MS.room)}</p><p>参加している人：<b class="big">${hReady().length}</b> 人</p>
-    <p class="note">始めると、${MARKET}社ずつの市場に分けます（${humans ? `${Math.max(1, Math.ceil(humans / MARKET))}つの市場。` : ""}足りない会社はコンピューターが動かします）。「ゲームを始める」のあとも、ステップ1が始まるまでに来た人は、このゲームに入れます。</p>${ctrl}</div></div>${R.game ? hWrapView() : ""}`;
+    <p class="note">始めると、${MARKET}社ずつの市場に分けます（${humans ? `${Math.max(1, Math.ceil(hReady().length / (MARKET - 3)))}つの市場。` : ""}足りない会社はコンピューターが動かします）。「ゲームを始める」のあとも、ステップ1が始まるまでに来た人は、このゲームに入れます。</p>${ctrl}</div></div>${R.game ? hWrapView() : ""}`;
   } else if (ph === "r3"){
-    body = `<p class="big">${GL(R.game)} 終了</p>${R.game === 1 ? `<p>練習はここまでです。次のゲームから本番です。</p>` : ""}<p>学生のスマホには、結果とまとめ（ふりかえり・確認コード）が出ています。</p><p>次のゲームに入る人：<b>${hReady().length}</b> 人<span class="note">（いまページを開いている人。閉じた人は入りません）</span></p>${ctrl}${hWrapView()}`;
+    body = `<p class="big">${GL(R.game)} 終了</p>${R.game === 1 ? `<p>練習はここまでです。次のゲームから本番です。</p>` : ""}<p>学生のスマホには、結果とまとめ（ふりかえり・確認コード）が出ています。</p><p>次のゲームに入る人：<b>${hReady().length}</b> 人<span class="note">（このゲームの終わりまで、ページを開いていた人。ゲームの途中で閉じた人は入りません）</span></p>${ctrl}${hWrapView()}`;
   } else {
     const k = ph[0] === "s" ? +ph[1] : 0;
     const what = ph === "intro" ? "はじめに（商品と社内からの連絡を読む）" : k ? `ステップ${k}：${["", "STP（狙いを決めて、地図に置く）", "クリエイティブ（約束・型・コピー）", "メディアとIMC（広告費を分ける）"][k]}` : `ステップ${ph[1]}の結果を見ているところ`;
@@ -1206,12 +1209,12 @@ function hRender(force){
     <p class="note">${ph === "intro" ? "学生は、手もとのスマホで、配られた商品と社内からの連絡を読んでいます（スマホに残り時間が出ています）。3分たつと、自動でステップ1が始まります。説明が早く終わったら「ステップ1へ」で進めます。遅れて来た人も、ステップ1が始まるまでは参加できます（コンピューターの会社と入れかわります）。"
       : k ? "学生は、手もとのスマホで決めています（スマホに残り時間が出ています）。時間（ステップ1は3分、ステップ2は5分、ステップ3は2分30秒）がたつか、全員が決めると、自動で締め切ります。「締め切る」を押すと、その前でも締め切れます。決めていない人は、そのとき選んでいたものを使います。ほかの会社の動きは、ゲームの間はスクリーンに映しません。"
       : `学生は、手もとのスマホで、ステップ${ph[1]}の自分の結果を読んでいます（スマホに残り時間が出ています）。1分30秒たつと、自動でステップ${+ph[1] + 1}が始まります。早く読み終わったら「ステップ${+ph[1] + 1}へ」で進めます。`}</p>
-    <div class="row"><button class="btn or" id="hNext" ${R.closing || R.endsAt && R.endsAt <= NET.now() ? "disabled" : ""}>${nextLabel}</button></div>${k || ph === "intro" ? rules() : ""}`;
+    <div class="row"><button class="btn or" id="hNext" ${R.closing || R.skip === ph || R.endsAt && R.endsAt <= NET.now() || Date.now() - (H.phaseAt || 0) < 2000 ? "disabled" : ""}>${nextLabel}</button></div>${k || ph === "intro" ? rules() : ""}`;
   }
-  $("#app").innerHTML = `<section class="card screen"><h2><small>教室のスクリーン（先生のPC）・部屋 ${esc(MS.room)}</small>新商品ポジショニング陣取り</h2>${body}</section>`;
+  $("#app").innerHTML = `<section class="card screen"><h2><small>教室のスクリーン（先生のPC）・部屋 ${esc(MS.room)}</small>新商品ポジショニング陣取り</h2>${SPEED !== 1 ? `<p class="ngc" style="font-size:22px;margin:.2em 0"><b>試験用の速さ（×${SPEED}）になっています。授業では、アドレスの「&amp;speed=${SPEED}」を消して開き直してください。</b></p>` : ""}${body}<p class="note" style="margin-top:1em">このタブを前に出したままにしてください（ほかのタブやアプリを前に出し続けると、進むのが遅れることがあります）。</p></section>`;
   const qr = $("#qr"); if (qr && window.QR) QR.toCanvas(qr, url, {width: 260, margin: 1});
   if ($("#hStart")) $("#hStart").onclick = () => { $("#hStart").disabled = true; hStartGame(); };
-  if ($("#hNext")) $("#hNext").onclick = () => { $("#hNext").disabled = true; NET.set(roomPath(), {endsAt: NET.now()}); };
+  if ($("#hNext")){ const ph0 = R.phase, g0 = R.game; $("#hNext").onclick = () => { const R2 = MS.R; if (!R2 || R2.phase !== ph0 || R2.game !== g0 || R2.closing || R2.skip === ph0 || Date.now() - (H.phaseAt || 0) < 2000) return; if (ph0[0] === "s" && !confirm(`ステップ${ph0[1]}を締め切りますか？（まだ決めていない人は、いま選んでいるもので結果を出します）`)) return; if (MS.R.phase !== ph0) return; $("#hNext").disabled = true; NET.set(roomPath(), {skip: ph0}); }; }   // 押した段階だけを早送りする（押し直しで次の段階まで締め切らない）
   if ($("#hCsv")) $("#hCsv").onclick = () => hCsv(MS.room);
   if ($("#hCsvAll")) $("#hCsvAll").onclick = () => hCsv(null);
   hWrapBind();
@@ -1274,12 +1277,13 @@ async function hCreate(){
 async function hAttach(){
   await NET.syncClock(roomPath());
   history.replaceState(null, "", location.pathname + "?host=" + MS.room + (QS.get("speed") ? "&speed=" + QS.get("speed") : ""));
-  NET.watch(roomPath(), R => { const ph = MS.R && MS.R.phase; MS.R = R; hRender(ph !== R.phase); });
-  NET.watchCol(roomPath() + "/players", list => { H.players = list; if (MS.R && (MS.R.phase === "lobby" || MS.R.phase === "r3" || MS.R.phase[0] === "s")) hRender(); });
+  H.tab = Math.random().toString(36).slice(2, 10); await NET.set(roomPath(), {hostTab: H.tab});   // 進行するのは、最後に開いた先生のタブだけ
+  NET.watch(roomPath(), R => { const ph = MS.R && MS.R.phase, g = MS.R && MS.R.game; MS.R = R; if (ph !== R.phase || g !== R.game){ H.phaseAt = Date.now(); setTimeout(() => hRender(true), 2100); } hRender(ph !== R.phase); setTimeout(hTick, 0); });
+  NET.watchCol(roomPath() + "/players", list => { H.players = list; H.ready = true; setTimeout(hTick, 0); if (MS.R && (MS.R.phase === "lobby" || MS.R.phase === "r3" || MS.R.phase[0] === "s")) hRender(); });
   setInterval(hTick, 500);
 }
 function hDeal(humans, prev){   // 市場に分けて、商品を配る
-  const ids = shuffle(humans.slice()), nM = Math.max(1, Math.ceil(ids.length / MARKET)), mks = [], assign = {};
+  const ids = shuffle(humans.slice()), nM = Math.max(1, Math.ceil(ids.length / (MARKET - 3))), mks = [], assign = {};
   for (let m = 0; m < nM; m++){
     const mine = ids.filter((_, i) => i % nM === m);
     const nums = shuffle(Array.from({length: MARKET}, (_, i) => i + 1)), deck = dealProducts(MARKET);
@@ -1296,11 +1300,18 @@ function hDeal(humans, prev){   // 市場に分けて、商品を配る
   }
   return {mks, assign, nM};
 }
+async function hPrevProd(g){   // ゲームgで、だれがどの商品だったか（先生が読み込み直したあとでも分かるように、手もとになければ読む）
+  const prev = {};
+  for (let m = 0; m < 20; m++){ const key = `g${g}m${m}`;
+    const mk = H.mks[key] || (H.mks[key] = await NET.get(roomPath() + "/markets/" + key)); if (!mk) break;
+    mk.players.forEach(q => { if (q.uid) prev[q.uid] = q.prod; }); }
+  return prev;
+}
 async function hStartGame(){
   if (H.busy) return; H.busy = true;
   try {
     const R = MS.R, g = (R.game || 0) + 1, humans = hReady().map(p => p.id);
-    const prev = {}; if (R.game) Object.values(H.mks).forEach(mk => mk.game === R.game && mk.players.forEach(p => { if (p.uid) prev[p.uid] = p.prod; }));
+    const prev = R.game ? await hPrevProd(R.game) : {};
     const {mks, assign, nM} = hDeal(humans, prev);
     for (const mk of mks){ mk.game = g; H.mks[`g${g}m${mk.m}`] = mk; await NET.set(roomPath() + `/markets/g${g}m${mk.m}`, mk, false); }
     await NET.set(roomPath(), {phase: "intro", game: g, assign, nMarkets: nM, closing: 0, endsAt: endOf("intro")}, false);
@@ -1323,11 +1334,12 @@ async function hCompute(k){   // ステップkを締めて、市場ごとに全�
     if (k === 2) botRound2();
     if (k === 3) botRound3();
     if (k === 3){   // 点数の記録（学籍番号つき。先生だけが読める）
-      const res = compute(3), when = new Date().toISOString();
+      const res = compute(3), when = new Date().toISOString(), sw = [];   // 点数の記録は、まとめて送ってから待つ（1人ずつ待つと150人で数十秒かかる）
       for (const p of S.players){ if (p.bot) continue; const d = byUid[p.uid] || {};
         const auto = [1, 2, 3].filter(j => (stepOf(d, j, R.game) || {}).auto).join("・");
         const nosend = [1, 2, 3].filter(j => !(stepOf(d, j, R.game) || {}).sub).map(j => j + (stepOf(d, j, R.game) ? "（途中の選択）" : "（選択なし）")).join("・");
-        await NET.set(`scores/${MS.room}_g${R.game}_${p.uid}`, {sid: d.sid || "", room: MS.room, game: R.game, market: m + 1, rank: res.rank[p.id], n: S.players.length, grade: gradeOf(res.rank[p.id], S.players.length), customers: Math.round(res.per[p.id]), timeout: auto, nosend, at: when}, false).catch(e => console.error("記録", e)); }
+        sw.push(NET.set(`scores/${MS.room}_g${R.game}_${p.uid}`, {sid: d.sid || "", room: MS.room, game: R.game, market: m + 1, rank: res.rank[p.id], n: S.players.length, grade: gradeOf(res.rank[p.id], S.players.length), customers: Math.round(res.per[p.id]), timeout: auto, nosend, at: when}, false).catch(e => console.error("記録", e))); }
+      await Promise.all(sw);
     }
     const out = {...mk, step: k, players: S.players.map(p => { const o = {...p}; delete o.id; Object.keys(o).forEach(x => o[x] === undefined && delete o[x]); return o; })};
     H.mks[key] = out; await NET.set(roomPath() + "/markets/" + key, out, false);
@@ -1336,12 +1348,7 @@ async function hCompute(k){   // ステップkを締めて、市場ごとに全�
 async function hLate(){   // 「はじめに」の間に来た人を、コンピューターの会社がいちばん多い市場で、コンピューターと入れかえる
   const R = MS.R, want = H.players.filter(p => p.data && p.data.want === R.game && !(R.assign || {})[p.id]);
   if (!want.length) return;
-  const assign = {...(R.assign || {})}, changed = {}, prev = {};
-  if (R.game > 1){   // 前のゲームの商品（入り直した人が、前と同じ商品にならないように）
-    for (let m = 0; m < 20; m++){ const key = `g${R.game - 1}m${m}`;
-      const mk = H.mks[key] || (H.mks[key] = await NET.get(roomPath() + "/markets/" + key)); if (!mk) break;
-      mk.players.forEach(q => { if (q.uid) prev[q.uid] = q.prod; }); }
-  }
+  const assign = {...(R.assign || {})}, changed = {}, prev = R.game > 1 ? await hPrevProd(R.game - 1) : {};   // 入り直した人が、前と同じ商品にならないように
   for (const p of want){
     let best = null;
     for (let m = 0; m < (R.nMarkets || 0); m++){ const key = `g${R.game}m${m}`;
@@ -1356,23 +1363,24 @@ async function hLate(){   // 「はじめに」の間に来た人を、コンピ
   if (Object.keys(changed).length) await NET.set(roomPath(), {assign});
 }
 async function hTick(){
+  if (!H.ready || !MS.R || (MS.R.hostTab && MS.R.hostTab !== H.tab)) return;   // 学生の一覧を読み終えるまで・ほかのタブが進行しているときは何もしない
   const R0 = MS.R;
   if (R0 && R0.phase === "intro" && !H.busy && (!R0.endsAt || NET.now() < R0.endsAt - 3000)){ H.busy = true; try { await hLate(); } catch (e){ console.error("途中参加", e); } finally { H.busy = false; } }
   const R = MS.R; if (!R || H.busy || !PH_STAGE.hasOwnProperty(R.phase) || R.phase === "r3") { if (R && R.phase !== "lobby") hRenderTimer(); return; }
   const now = NET.now(), ph = R.phase, k = ph[0] === "s" ? +ph[1] : 0;
   if (k && !R.closing){   // 全員が決めたら、時間の前でも締める
     const inG = Object.keys(R.assign || {}), done = inG.filter(u => { const p = H.players.find(x => x.id === u); return p && (stepOf(p.data, k, R.game) || {}).sub; });
-    if (inG.length && done.length === inG.length && (!R.endsAt || now < R.endsAt - 1500)){ H.busy = true; try { await NET.set(roomPath(), {endsAt: now}); } finally { H.busy = false; } return; }
+    if (inG.length && done.length === inG.length && R.skip !== ph && (!R.endsAt || now < R.endsAt - 1500)){ H.busy = true; try { await NET.set(roomPath(), {endsAt: now}); } finally { H.busy = false; } return; }
   }
-  if (!R.endsAt || now < R.endsAt){ hRenderTimer(); return; }
+  if (R.skip !== ph && (!R.endsAt || now < R.endsAt)){ hRenderTimer(); return; }
   H.busy = true;
   try {
-    if (k && R.closing !== k){ await NET.set(roomPath(), {closing: k, closeAt: now}); }
+    if (k && R.closing !== k){ await NET.set(roomPath(), {closing: k, closeAt: now}); setTimeout(hTick, GRACE + 200); }
     else if (k && now >= (R.closeAt || 0) + GRACE){
       await hCompute(k);
-      await NET.set(roomPath(), k === 3 ? {phase: "r3", closing: 0, endsAt: 0} : {phase: "r" + k, closing: 0, endsAt: endOf("r" + k)});
+      await NET.set(roomPath(), k === 3 ? {phase: "r3", closing: 0, endsAt: 0, skip: null} : {phase: "r" + k, closing: 0, endsAt: endOf("r" + k), skip: null});
     }
-    else if (!k){ const nx = PHASES[PHASES.indexOf(ph) + 1]; await NET.set(roomPath(), {phase: nx, endsAt: endOf(nx)}); }
+    else if (!k){ const nx = PHASES[PHASES.indexOf(ph) + 1]; await NET.set(roomPath(), {phase: nx, endsAt: endOf(nx), skip: null}); }
   } catch (e){ console.error(e); }
   finally { H.busy = false; }
 }

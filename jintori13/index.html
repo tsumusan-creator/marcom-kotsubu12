@@ -521,9 +521,10 @@ function gameBar(){
 }
 function startGameTimer(){
   clearInterval(S.gtimer); S.gameLeft = GAME_SEC;
-  S.gtimer = setInterval(() => { if (![1, 3, 5].includes(S.stage) && S.retTo == null) return; S.gameLeft--; gameBar(); if (S.gameLeft <= 0){ clearInterval(S.gtimer); timeUp(); } }, 1000);
+  S.gtimer = setInterval(() => { const st = S.viewFrom != null ? S.viewFrom : S.stage; if (![1, 3, 5].includes(st) && S.retTo == null) return; /* 見直し中は、見直しを始めた画面で数えるかを決める */ S.gameLeft--; gameBar(); if (S.gameLeft <= 0){ clearInterval(S.gtimer); timeUp(); } }, 1000);
 }
 function timeUp(){
+  if (S.viewFrom != null){ const to = S.viewFrom; restoreView(); S.stage = to; }   // 見直し中に時間が来たら、もとの画面に戻してから締める
   const st = S.retTo != null ? S.retTo : S.stage, auto = []; S.retTo = null;
   if (st >= 6) return;   // ステップ3まで決めたあとは、時間切れにしない
   if (st <= 1){ if (S.sel) S.me.p1 = S.sel; else { S.me.p1 = {x: 9, y: 0}; auto.push("商品をまだ置いていなかったので、どのセグメントにも近くない、地図の右下の角に置きました（お客さんは来ません）。"); }

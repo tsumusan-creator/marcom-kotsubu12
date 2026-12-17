@@ -771,7 +771,7 @@ function aimLine(){
 }
 function myLine(res){
   const hist = S.res.slice(0, res.round - 1).map((r, i) => `ステップ${i + 1} ${fmt(r.per[0])}人（${r.rank[0]}位）`).join("　");
-  return `<div class="kpi"><div><span>買ってくれたお客さん</span><b class="big">${fmt(res.per[0])}</b> 人</div><div><span>順位（30社の中）</span><b class="big">${res.rank[0]}</b> / ${S.players.length}</div></div>${hist ? `<p class="note" style="margin:0">${hist}</p>` : ""}<p class="note" style="margin:.2em 0">なぜこの人数になったかは、最後のまとめで出ます。</p>`;
+  return `<div class="kpi"><div><span>${res.round < 3 ? "買ってくれそうなお客さん" : "買ってくれたお客さん"}</span><b class="big">${fmt(res.per[0])}</b> 人</div><div><span>順位（30社の中）</span><b class="big">${res.rank[0]}</b> / ${S.players.length}</div></div>${hist ? `<p class="note" style="margin:0">${hist}</p>` : ""}<p class="note" style="margin:.2em 0">なぜこの人数になったかは、最後のまとめで出ます。</p>`;
 }
 
 /* ----- ステップ1の結果 ----- */
